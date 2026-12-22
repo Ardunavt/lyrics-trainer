@@ -94,6 +94,10 @@
   .center{text-align:center;}
   .notice{font-size:13px; color:var(--yellow-t); margin-bottom:12px;}
   .topbtns{display:flex; gap:8px; flex-shrink:0;}
+  .langs{display:flex; flex-wrap:wrap; gap:8px;}
+  .langs .btn{flex:1 1 30%;}
+  .lab{font-size:14px; font-weight:700; margin:16px 0 8px;}
+  .lab:first-child{margin-top:0;}
   .themes{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:14px 0 12px;}
   .theme{background:transparent; border:1px solid var(--line); border-radius:10px; padding:4px 4px 5px;
     font:inherit; font-size:12px; font-weight:700; color:var(--muted); cursor:pointer;}
@@ -176,7 +180,7 @@ try{ setTheme(JSON.parse(localStorage.getItem(TKEY))); }catch(e){}
 "use strict";
 
 /* ---------- state & storage ---------- */
-let state = { songs: [], decks: [], known: {}, daily: {}, linked: "" };
+let state = { songs: [], decks: [], known: {}, daily: {}, gone: {}, linked: "" };
 let view = { screen: "library", home: "songs", songId: null, tab: "word" };
 let session = null;
 let storageOk = false;
@@ -213,48 +217,446 @@ function themeBox(){
   const cur = THEMES.find(t=>t.id===theme.id);
   const modeTab = (m, label) => "<button class='tab "+(theme.mode===m?"active":"")+"' style='font-family:inherit' aria-pressed='"+(theme.mode===m)+"' onclick=\"pickTheme('','"+m+"')\">"+label+"</button>";
   let html = "<div class='row'>"+
-    "<button class='btn small"+(theme.id==="std"?" sel":"")+"' aria-pressed='"+(theme.id==="std")+"' onclick=\"pickTheme('std')\">Стандартна</button>"+
-    "<button class='btn small' onclick='randomTheme()'>🎲 Випадкова</button></div>"+
+    "<button class='btn small"+(theme.id==="std"?" sel":"")+"' aria-pressed='"+(theme.id==="std")+"' onclick=\"pickTheme('std')\">"+T("Стандартна")+"</button>"+
+    "<button class='btn small' onclick='randomTheme()'>"+T("🎲 Випадкова")+"</button></div>"+
     "<div class='themes'>";
   for(const t of THEMES){
     if(!t.c) continue;
     html += "<button class='theme"+(t.id===theme.id?" sel":"")+"' aria-pressed='"+(t.id===theme.id)+"' "+
-      "aria-label='Тема №"+t.id+": "+t.c.map(c=>esc(c[0])).join(", ").replace(/'/g,"&#39;")+"' onclick=\"pickTheme('"+t.id+"')\">"+
+      "aria-label='"+T("Тема №")+t.id+": "+t.c.map(c=>esc(c[0])).join(", ")+"' onclick=\"pickTheme('"+t.id+"')\">"+
       "<span class='sw'>"+t.c.map(c=>"<i style='background:"+c[1]+"'></i>").join("")+"</span>№"+t.id+"</button>";
   }
   html += "</div><div class='sub'>"+(cur.c
       ? "<b style='color:var(--text)'>№"+cur.id+"</b> · "+cur.c.map(c=>esc(c[0])).join(" · ")
-      : "<b style='color:var(--text)'>Стандартна</b> · рідні кольори тренажера")+"</div>"+
-    "<div class='tabs' style='margin:12px 0 10px'>"+modeTab("dark","🌙 Темний фон")+modeTab("light","☀️ Світлий фон")+"</div>"+
-    "<div class='sub'>Номери — комбінації з книжки Сандзо Вади «A Dictionary of Color Combinations». Тема зберігається лише на цьому пристрої.</div>";
+      : "<b style='color:var(--text)'>"+T("Стандартна")+"</b> · "+T("рідні кольори тренажера"))+"</div>"+
+    "<div class='tabs' style='margin:12px 0 10px'>"+modeTab("dark",T("🌙 Темний фон"))+modeTab("light",T("☀️ Світлий фон"))+"</div>"+
+    "<div class='sub'>"+T("Номери — комбінації з книжки Сандзо Вади «A Dictionary of Color Combinations». Тема зберігається лише на цьому пристрої.")+"</div>";
   return html;
 }
 
-/* мова → код озвучки (Web Speech API) */
-const LANG_CODES = {
-  "англійська":"en-US","німецька":"de-DE","французька":"fr-FR","іспанська":"es-ES",
-  "італійська":"it-IT","польська":"pl-PL","португальська":"pt-PT","чеська":"cs-CZ",
-  "нідерландська":"nl-NL","шведська":"sv-SE","турецька":"tr-TR","японська":"ja-JP",
-  "корейська":"ko-KR","китайська":"zh-CN","грецька":"el-GR","румунська":"ro-RO"
+/* ---------- мови ----------
+   ui — мова інтерфейсу, to — мова перекладу (нею ж написані промпти), from — мова, яку вчимо.
+   Вибір зберігається лише на цьому пристрої. Мова картки — у пісні чи блоці (поле lang, нема = англійська),
+   мова перекладу — у самій картці (поле tl, нема = українська) */
+const GKEY = "lyrics-trainer-lang";
+let prefs = { ui:"uk", to:"uk", from:"Англійська" };
+const LANGS = {
+  en:{uk:"Англійська", ru:"Английский", tts:"en-US", also:["english"]},
+  de:{uk:"Німецька", ru:"Немецкий", tts:"de-DE", also:["deutsch","german"]},
+  es:{uk:"Іспанська", ru:"Испанский", tts:"es-ES", also:["español","spanish","castellano"]},
+  fr:{uk:"Французька", ru:"Французский", tts:"fr-FR", also:["français","french"]},
+  it:{uk:"Італійська", ru:"Итальянский", tts:"it-IT", also:["italiano","italian"]},
+  pl:{uk:"Польська", ru:"Польский", tts:"pl-PL", also:["polski","polish"]},
+  pt:{uk:"Португальська", ru:"Португальский", tts:"pt-PT", also:["português","portuguese"]},
+  cs:{uk:"Чеська", ru:"Чешский", tts:"cs-CZ", also:["čeština","czech"]},
+  sk:{uk:"Словацька", ru:"Словацкий", tts:"sk-SK", also:["slovenčina","slovak"]},
+  nl:{uk:"Нідерландська", ru:"Нидерландский", tts:"nl-NL", also:["nederlands","dutch","голландська","голландский"]},
+  sv:{uk:"Шведська", ru:"Шведский", tts:"sv-SE", also:["svenska","swedish"]},
+  no:{uk:"Норвезька", ru:"Норвежский", tts:"nb-NO", also:["norsk","norwegian"]},
+  da:{uk:"Данська", ru:"Датский", tts:"da-DK", also:["dansk","danish"]},
+  fi:{uk:"Фінська", ru:"Финский", tts:"fi-FI", also:["suomi","finnish"]},
+  hu:{uk:"Угорська", ru:"Венгерский", tts:"hu-HU", also:["magyar","hungarian"]},
+  ro:{uk:"Румунська", ru:"Румынский", tts:"ro-RO", also:["română","romanian"]},
+  bg:{uk:"Болгарська", ru:"Болгарский", tts:"bg-BG", also:["български","bulgarian"]},
+  hr:{uk:"Хорватська", ru:"Хорватский", tts:"hr-HR", also:["hrvatski","croatian"]},
+  el:{uk:"Грецька", ru:"Греческий", tts:"el-GR", also:["ελληνικά","greek"]},
+  tr:{uk:"Турецька", ru:"Турецкий", tts:"tr-TR", also:["türkçe","turkish"]},
+  ja:{uk:"Японська", ru:"Японский", tts:"ja-JP", also:["日本語","japanese"]},
+  ko:{uk:"Корейська", ru:"Корейский", tts:"ko-KR", also:["한국어","korean"]},
+  zh:{uk:"Китайська", ru:"Китайский", tts:"zh-CN", also:["中文","chinese"]},
+  vi:{uk:"В'єтнамська", ru:"Вьетнамский", tts:"vi-VN", also:["tiếng việt","vietnamese"]},
+  uk:{uk:"Українська", ru:"Украинский", tts:"uk-UA", also:["ukrainian"]},
+  ru:{uk:"Російська", ru:"Русский", tts:"ru-RU", also:["russian"]}
 };
-const deckLangCode = lang => LANG_CODES[norm(lang)] || "en-US";
+const LANG_BY_NAME = new Map();
+for(const id in LANGS) for(const n of [id, LANGS[id].uk, LANGS[id].ru, ...LANGS[id].also]) LANG_BY_NAME.set(n.toLowerCase(), id);
+/* назва мови будь-якою з мов, код чи "de-DE" → "de"; незнайома мова → її назва малими літерами.
+   Слово «мова» і пояснення в дужках не рахуються: «німецька мова», «English (US)» */
+function langId(name){
+  const n = norm(name).replace(/[’ʼ`]/g, "'").replace(/\(.*?\)/g, " ").split(/\s+/).filter(w=>w && !/^(мова|язык|language)$/.test(w)).join(" ");
+  return LANG_BY_NAME.get(n) || LANG_BY_NAME.get(n.split(/[-_]/)[0]) || n || "en";
+}
+const langInfo = name => LANG_BY_NAME.has(langId(name)) ? LANGS[langId(name)] : null;
+const langName = (name, by) => { const l = langInfo(name), s = String(name||"").trim(); return l ? l[by||prefs.ui] : s.charAt(0).toUpperCase()+s.slice(1); };
+/* у даних мова завжди записана однаково — українською назвою, як у блоках словника з перших версій */
+const langStore = name => langName(name, "uk");
+const voiceOf = name => (langInfo(name) || LANGS.en).tts;
+const learnId = () => langId(prefs.from);
+const colLang = c => langId(c.lang || "en");
+const curCols = cols => { const id = learnId(); return cols.filter(c=>colLang(c)===id); };
+const mySongs = () => curCols(state.songs), myDecks = () => curCols(state.decks);
+const tlOf = it => it.tl || "uk";
+/* інші мови, якими вже щось додано */
+const otherLangs = () => { const m = new Map(); for(const c of allCols()) if(colLang(c)!==learnId()) m.set(colLang(c), c.lang||"Англійська"); return [...m.values()]; };
+
+/* ключ слова в межах мови: однаково написане — одне слово. Лише в німецькій велика літера відрізняє іменник
+   (essen — їсти, das Essen — їжа) */
+const wordKey = (id, text) => id==="de" ? String(text||"").trim().charAt(0)+norm(text).slice(1) : norm(text);
+const cardKey = (id, i) => i.kind+"|"+(i.kind==="word" ? wordKey(id, i.text) : norm(i.text));
+
+/* текст інтерфейсу: ключ — український рядок, {0} {1} — підстановки (масив — теж ключ із підстановками) */
+function T(s, ...a){
+  if(prefs.ui==="ru") s = RU[s] || s;
+  return a.length ? s.replace(/\{(\d)\}/g, (_, i)=>Array.isArray(a[i]) ? T(...a[i]) : a[i]) : s;
+}
+const RU = {
+"Стандартна":"Стандартная",
+"🎲 Випадкова":"🎲 Случайная",
+"Тема №":"Тема №",
+"рідні кольори тренажера":"родные цвета тренажёра",
+"🌙 Темний фон":"🌙 Тёмный фон",
+"☀️ Світлий фон":"☀️ Светлый фон",
+"Номери — комбінації з книжки Сандзо Вади «A Dictionary of Color Combinations». Тема зберігається лише на цьому пристрої.":"Номера — комбинации из книги Сандзо Вады «A Dictionary of Color Combinations». Тема сохраняется только на этом устройстве.",
+"Пісенний тренажер":"Песенный тренажёр",
+"Інша…":"Другой…",
+"Назва мови":"Название языка",
+"Обрати":"Выбрать",
+"Мова інтерфейсу":"Язык интерфейса",
+"Мова перекладу":"Язык перевода",
+"Нею будуть переклади в нових піснях і словах та самі промпти для Claude. Уже додані картки не зміняться.":"На нём будут переводы в новых песнях и словах и сами промпты для Claude. Уже добавленные карточки не изменятся.",
+"Мова, яку вчиш":"Язык, который учишь",
+"На головній, у тестах і статистиці видно лише цю мову. Додане іншими мовами не зникає: перемкни назад, і воно повернеться.":"На главной, в тестах и статистике виден только этот язык. Добавленное на других языках не исчезает: переключи обратно, и оно вернётся.",
+"Раніше додане іншими мовами на місці:":"Добавленное раньше на других языках на месте:",
+"Не вдалося зберегти у сховище браузера":"Не удалось сохранить в хранилище браузера",
+"Не вдалося зберегти — повторю автоматично":"Не удалось сохранить — повторю автоматически",
+"Збережено ✓":"Сохранено ✓",
+"Дані є і на GitHub, і на цьому пристрої — обери, що з ними зробити.":"Данные есть и на GitHub, и на этом устройстве — выбери, что с ними сделать.",
+"GitHub не віддав progress.json (помилка {0})":"GitHub не отдал progress.json (ошибка {0})",
+"progress.json у репозиторії пошкоджений — не вдалося прочитати":"progress.json в репозитории повреждён — не удалось прочитать",
+"Помилка синхронізації: {0}. Прогрес збережений локально":"Ошибка синхронизации: {0}. Прогресс сохранён локально",
+"Помилка доступу — перевір токен і його права (Contents: Read and write)":"Ошибка доступа — проверь токен и его права (Contents: Read and write)",
+"GitHub відповів помилкою {0}":"GitHub ответил ошибкой {0}",
+"Підтягнуто свіжіший прогрес з репозиторію ✓ {0}":"Подтянут более свежий прогресс из репозитория ✓ {0}",
+"Синхронізовано ✓ {0}":"Синхронизировано ✓ {0}",
+"Підключено ✓ (у репозиторії ще немає даних)":"Подключено ✓ (в репозитории ещё нет данных)",
+"Прогрес двох пристроїв об'єднано ✓ {0}":"Прогресс двух устройств объединён ✓ {0}",
+"Помилка доступу — перевір токен":"Ошибка доступа — проверь токен",
+"Не вдалося записати ({0}) — спробую пізніше":"Не удалось записать ({0}) — попробую позже",
+"Перевіряю репозиторій…":"Проверяю репозиторий…",
+"Немає зв'язку з GitHub — працюю локально":"Нет связи с GitHub — работаю локально",
+"Зберігаю в репозиторій…":"Сохраняю в репозиторий…",
+"Немає зв'язку з GitHub — зміни збережені локально":"Нет связи с GitHub — изменения сохранены локально",
+"Точно? (натисни ще раз)":"Точно? (нажми ещё раз)",
+"фраза":"фраза",
+"Не вдалося прочитати JSON. Перевір, що скопійовано весь блок від { до }.":"Не удалось прочитать JSON. Проверь, что скопирован весь блок от { до }.",
+"Ці слова — мовою «{0}», а зараз обрано «{1}». Обери вище потрібну мову й натисни «Імпортувати» ще раз.":"Язык этих слов — «{0}», а сейчас выбран «{1}». Выбери выше нужный язык и нажми «Импортировать» ещё раз.",
+"У JSON немає title або списків words/phrases.":"В JSON нет title или списков words/phrases.",
+"Список слів порожній.":"Список слов пуст.",
+"Іменники":"Существительные",
+"Дієслова":"Глаголы",
+"Прикметники":"Прилагательные",
+"Прислівники":"Наречия",
+"Інше":"Другое",
+"іменник":"существительное",
+"дієслово":"глагол",
+"прикметник":"прилагательное",
+"прислівник":"наречие",
+"У JSON немає списків words/phrases.":"В JSON нет списков words/phrases.",
+"Усі слова цієї порції вже є в інших блоках мови «{0}» — новий блок не створено.":"Все слова этой порции уже есть в других блоках языка «{0}» — новый блок не создан.",
+"Нових слів нема: {0} вже в цьому блоці":"Новых слов нет: {0} уже в этом блоке",
+", ще {0} — в інших блоках цієї мови":", ещё {0} — в других блоках этого языка",
+". Скопіюй промпт ще раз — він попросить наступну порцію (№{0}).":". Скопируй промпт ещё раз — он попросит следующую порцию (№{0}).",
+"для проби":"для пробы",
+"Статистика":"Статистика",
+"Налаштування":"Настройки",
+"Сховище недоступне — дані живуть лише до закриття сторінки.":"Хранилище недоступно — данные живут только до закрытия страницы.",
+"Синхронізація чекає на твій вибір — відкрий ⚙️ Налаштування.":"Синхронизация ждёт твоего выбора — открой ⚙️ Настройки.",
+"Синхронізація не підключена — перевір у ⚙️ Налаштуваннях.":"Синхронизация не подключена — проверь в ⚙️ Настройках.",
+"🔥 Серія: {0} дн. · сьогодні: {1} карток":"🔥 Серия: {0} дн. · сегодня: {1} карточек",
+"🔎 Пошук слова у всіх списках…":"🔎 Поиск слова во всех списках…",
+"🎵 Пісні":"🎵 Песни",
+"📚 Словник":"📚 Словарь",
+"+ Додати пісню":"+ Добавить песню",
+"+ Додати слова":"+ Добавить слова",
+"Вчити весь словник":"Учить весь словарь",
+"Тест по словнику":"Тест по словарю",
+"Вчити всі пісні":"Учить все песни",
+"Тест по піснях":"Тест по песням",
+"Поки що порожньо. Додай першу пісню або спробуй демо.":"Пока пусто. Добавь первую песню или попробуй демо.",
+"Поки що порожньо. Додай першу пісню.":"Пока пусто. Добавь первую песню.",
+"Спробувати демо-пісню":"Попробовать демо-песню",
+"Тут будуть великі блоки слів за рівнями мови (A1–C2). Натисни «+ Додати слова», обери мову й рівень — промпт для Claude збереться автоматично, а слова можна доливати порціями по 100.":"Здесь будут большие блоки слов по уровням языка (A1–C2). Нажми «+ Добавить слова», выбери язык и уровень — промпт для Claude соберётся автоматически, а слова можно доливать порциями по 100.",
+"{0} слів":"{0} слов",
+"{0} фраз":"{0} фраз",
+"Пісні і словник — окремі блоки, але слово, вивчене в одному, зараховується і в іншому.":"Песни и словарь — отдельные блоки, но слово, выученное в одном, засчитывается и в другом.",
+"знаю":"знаю",
+"сумніваюся":"сомневаюсь",
+"не знаю":"не знаю",
+"нові":"новые",
+"Нічого не знайдено.":"Ничего не найдено.",
+"Показано перші 30 збігів.":"Показаны первые 30 совпадений.",
+"Нова пісня":"Новая песня",
+"← Назад":"← Назад",
+"Мова пісні":"Язык песни",
+"1. Скопіюй промпт і встав його в чат із Claude разом із текстом пісні.":"1. Скопируй промпт и вставь его в чат с Claude вместе с текстом песни.",
+"2. Отриманий JSON встав сюди і натисни «Імпортувати».":"2. Полученный JSON вставь сюда и нажми «Импортировать».",
+"Скопіювати промпт для чату":"Скопировать промпт для чата",
+"JSON від Claude":"JSON от Claude",
+"Імпортувати":"Импортировать",
+"Переклад: {0}. Змінити можна в ⚙️ Налаштуваннях.":"Перевод: {0}. Изменить можно в ⚙️ Настройках.",
+"Скопійовано ✓":"Скопировано ✓",
+"{0} слів уже у твоєму словнику — позначені як «знаю» автоматично.":"{0} слов уже в твоём словаре — отмечены как «знаю» автоматически.",
+"Додати слова":"Добавить слова",
+"Обери мову і рівень — промпт для Claude збереться автоматично. Слова доливаються порціями по 100: наступна порція продовжує список, дублікати відсіюються самі.":"Выбери язык и уровень — промпт для Claude соберётся автоматически. Слова доливаются порциями по 100: следующая порция продолжает список, дубликаты отсеиваются сами.",
+"Мова":"Язык",
+"Рівень":"Уровень",
+"у блоці вже {0} карток, це буде порція №{1}":"в блоке уже {0} карточек, это будет порция №{1}",
+"буде створено новий блок, порція №1":"будет создан новый блок, порция №1",
+"Скопійовано ✓ (порція №{0})":"Скопировано ✓ (порция №{0})",
+"Додано нових карток: {0}":"Добавлено новых карточек: {0}",
+"вже були в інших блоках цієї мови: {0}":"уже были в других блоках этого языка: {0}",
+"дублікатів у цьому блоці: {0}":"дубликатов в этом блоке: {0}",
+"оновлено даних наявних карток: {0}":"обновлены данные имеющихся карточек: {0}",
+"уже вивчених (позначені «знаю»): {0}":"уже выученных (отмечены «знаю»): {0}",
+"Сортувати":"Сортировать",
+"Вчити":"Учить",
+"Тест":"Тест",
+"вивчено ✓":"выучено ✓",
+"Сортувати нові":"Сортировать новые",
+"Вчити все":"Учить всё",
+"Фінальний тест":"Финальный тест",
+"+ Додати ще слів у цей блок":"+ Добавить ещё слов в этот блок",
+"Блок вивчено!":"Блок выучен!",
+"Можна долити наступну порцію слів або перейти на рівень вище.":"Можно долить следующую порцию слов или перейти на уровень выше.",
+"Все вивчено!":"Всё выучено!",
+"Час увімкнути пісню і зрозуміти кожне слово.":"Пора включить песню и понять каждое слово.",
+"Тут порожньо.":"Здесь пусто.",
+"Фрази":"Фразы",
+"Тапни по слову, щоб почути вимову 🔊":"Тапни по слову, чтобы услышать произношение 🔊",
+"Слова":"Слова",
+"Скинути прогрес":"Сбросить прогресс",
+"Видалити блок":"Удалить блок",
+"Видалити пісню":"Удалить песню",
+"точно?":"точно?",
+"Словник":"Словарь",
+"Пісні":"Песни",
+"знаю: {0} · сумніваюся: {1} · не знаю: {2}":"знаю: {0} · сомневаюсь: {1} · не знаю: {2}",
+"Знаю: {0} · Сумніваюся: {1} · Не знаю: {2}":"Знаю: {0} · Сомневаюсь: {1} · Не знаю: {2}",
+"До бібліотеки":"В библиотеку",
+"Назад":"Назад",
+"Відсортовано!":"Отсортировано!",
+"Прогін завершено!":"Прогон завершён!",
+"Одне повторення — один крок. Повернися пізніше і прожени ще раз.":"Одно повторение — один шаг. Вернись позже и прогони ещё раз.",
+"повторень: {0}/2":"повторений: {0}/2",
+"Сортування":"Сортировка",
+"Повторення":"Повторение",
+"залишилось {0}":"осталось {0}",
+"На сьогодні досить":"На сегодня хватит",
+"Знаю":"Знаю",
+"Сумніваюся":"Сомневаюсь",
+"Не знаю":"Не знаю",
+"згадай слово":"вспомни слово",
+"Пам'ятаю":"Помню",
+"Ще ні":"Ещё нет",
+"Показати слово":"Показать слово",
+"Показати переклад":"Показать перевод",
+"Ідеально! 🎧":"Идеально! 🎧",
+"Непогано!":"Неплохо!",
+"Все відповіли правильно — так тримати!":"Всё правильно — так держать!",
+"Слова з помилками відкочено на крок назад, прожени «Вчити» ще раз.":"Слова с ошибками откатились на шаг назад, прогони «Учить» ещё раз.",
+"Тест · {0} з {1}":"Тест · {0} из {1}",
+"Далі":"Дальше",
+"Тест зупинено":"Тест остановлен",
+"Правильно":"Правильно",
+"Помилок (відкочено назад)":"Ошибок (откатились назад)",
+"Не дійшло черги":"Не дошла очередь",
+"Слова з помилками вже відкочено — прожени «Вчити» щоб надолужити.":"Слова с ошибками уже откатились — прогони «Учить», чтобы наверстать.",
+"унікальних слів у твоєму словнику (пісні + словник разом)":"уникальных слов в твоём словаре (песни + словарь вместе)",
+"🔥 Серія днів підряд":"🔥 Серия дней подряд",
+"Карток сьогодні":"Карточек сегодня",
+"Всього карток":"Всего карточек",
+"Пісень":"Песен",
+"Вивчено / всього карток":"Выучено / всего карточек",
+"Блоків":"Блоков",
+"🌐 Мови":"🌐 Языки",
+"🎨 Тема":"🎨 Тема",
+"☁️ Синхронізація з GitHub":"☁️ Синхронизация с GitHub",
+"Прогрес зберігатиметься у файл progress.json твого репозиторію і підтягуватиметься на всіх пристроях.":"Прогресс будет сохраняться в файл progress.json твоего репозитория и подтягиваться на всех устройствах.",
+"Нік на GitHub":"Ник на GitHub",
+"Назва репозиторію (lyrics-trainer)":"Название репозитория (lyrics-trainer)",
+"Токен доступу (github_pat_...)":"Токен доступа (github_pat_...)",
+"Оновити й перевірити":"Обновить и проверить",
+"Підключити":"Подключить",
+"Синхронізувати зараз":"Синхронизировать сейчас",
+"Вимкнути синхронізацію":"Выключить синхронизацию",
+"Підключено до {0}":"Подключено к {0}",
+"Не підключено":"Не подключено",
+"Токен зберігається лише на цьому пристрої і не потрапляє в експорт чи репозиторій. На кожному новому пристрої його треба ввести один раз.":"Токен хранится только на этом устройстве и не попадает в экспорт или репозиторий. На каждом новом устройстве его нужно ввести один раз.",
+"💾 Резервна копія":"💾 Резервная копия",
+"Експортуй дані перед оновленням додатку або для перенесення на інший пристрій.":"Экспортируй данные перед обновлением приложения или для переноса на другое устройство.",
+"Експорт":"Экспорт",
+"Імпорт":"Импорт",
+"Встав сюди збережену копію...":"Вставь сюда сохранённую копию...",
+"Відновити з копії":"Восстановить из копии",
+"⚠️ Небезпечна зона":"⚠️ Опасная зона",
+"Скинути весь прогрес":"Сбросить весь прогресс",
+"Пісні та блоки словника залишаться, але всі картки стануть «новими», а словник вивчених слів очиститься.":"Песни и блоки словаря останутся, но все карточки станут «новыми», а словарь выученных слов очистится.",
+"Це стосується всіх мов.":"Это касается всех языков.",
+"Перевіряю доступ…":"Проверяю доступ…",
+"GitHub довго не відповідає — спробуй ще раз трохи згодом.":"GitHub долго не отвечает — попробуй ещё раз чуть позже.",
+"Заповни всі три поля.":"Заполни все три поля.",
+"Репозиторій {0} не знайдено — перевір нік, назву і чи має токен до нього доступ":"Репозиторий {0} не найден — проверь ник, название и есть ли у токена к нему доступ",
+"Підтягнуто прогрес з репозиторію ✓ {0}":"Подтянут прогресс из репозитория ✓ {0}",
+"Помилка доступу — токен не має права запису (Contents: Read and write)":"Ошибка доступа — у токена нет права записи (Contents: Read and write)",
+"Не вдалося записати ({0}) — спробуй ще раз":"Не удалось записать ({0}) — попробуй ещё раз",
+"Немає зв'язку з GitHub — спробуй підключити ще раз":"Нет связи с GitHub — попробуй подключить ещё раз",
+"Беру з GitHub…":"Беру с GitHub…",
+"Об'єдную…":"Объединяю…",
+"На GitHub уже нема даних — можна залишити ті, що на цьому пристрої.":"На GitHub уже нет данных — можно оставить те, что на этом устройстве.",
+"Поки ти обирав, прогрес на GitHub змінився — глянь на цифри ще раз.":"Пока ты выбирал, прогресс на GitHub изменился — глянь на цифры ещё раз.",
+"Немає зв'язку з GitHub — нічого не змінено, спробуй ще раз":"Нет связи с GitHub — ничего не изменено, попробуй ещё раз",
+"Не підключено — дані не змінено.":"Не подключено — данные не изменены.",
+"невідомо":"неизвестно",
+"пісень: {0} · блоків словника: {1}":"песен: {0} · блоков словаря: {1}",
+"карток: {0}, з них «знаю»: {1}":"карточек: {0}, из них «знаю»: {1}",
+"остання зміна: {0}":"последнее изменение: {0}",
+"Що зробити з даними?":"Что сделать с данными?",
+"☁️ На GitHub":"☁️ На GitHub",
+"📍 На цьому пристрої":"📍 На этом устройстве",
+"Об'єднати все":"Объединить всё",
+"Нічого не зникне: пісні й слова складуться разом, а для спільних слів лишиться пізніша відповідь.":"Ничего не пропадёт: песни и слова сложатся вместе, а для общих слов останется более поздний ответ.",
+"Взяти з GitHub":"Взять с GitHub",
+"Дані цього пристрою заміняться.":"Данные этого устройства заменятся.",
+"Залишити з цього пристрою":"Оставить с этого устройства",
+"Прогрес на GitHub заміниться, і інші пристрої теж отримають ці дані.":"Прогресс на GitHub заменится, и другие устройства тоже получат эти данные.",
+"Скасувати":"Отмена",
+"Скопійовано в буфер обміну ✓ Збережи цей текст у нотатках.":"Скопировано в буфер обмена ✓ Сохрани этот текст в заметках.",
+"Скопіюй текст вище і збережи його в нотатках.":"Скопируй текст выше и сохрани его в заметках.",
+"Це не схоже на резервну копію — перевір, що вставлено весь текст.":"Это не похоже на резервную копию — проверь, что вставлен весь текст."
+};
+
+function setPrefs(p){
+  p = p || {};
+  const ok = v => v==="uk" || v==="ru";
+  prefs = { ui: ok(p.ui) ? p.ui : "uk", to: ok(p.to) ? p.to : "uk", from: typeof p.from==="string" && p.from.trim() ? langStore(p.from) : "Англійська" };
+  document.documentElement.lang = prefs.ui;
+  document.title = T("Пісенний тренажер");
+}
+async function loadPrefs(){
+  try{
+    const r = backend==="claude" ? await window.storage.get(GKEY) : {value: localStorage.getItem(GKEY)};
+    if(r && r.value) setPrefs(JSON.parse(r.value));
+  }catch(e){}
+}
+/* p — лише те, що міняємо: решту в сусідній вкладці могли вибрати іншу */
+function changePrefs(p){
+  setPrefs(Object.assign({}, prefs, p));
+  try{
+    if(backend==="claude") return window.storage.set(GKEY, JSON.stringify(prefs)).catch(()=>{});
+    const all = Object.assign({}, prefs, JSON.parse(localStorage.getItem(GKEY)||"{}"));
+    for(const k in p) all[k] = prefs[k];
+    localStorage.setItem(GKEY, JSON.stringify(all));
+  }catch(e){}
+}
+/* перемальовує лише свій блок: екран не стрибає, вставлене в поля лишається, фокус — на тій самій кнопці */
+function redrawBox(id, html){
+  const box = document.getElementById(id);
+  if(!box) return;
+  const el = document.activeElement, mine = el && el!==document.body && box.contains(el);
+  box.innerHTML = html;
+  if(mine) refocus(box, el);
+}
+/* після перемальовування фокус — на ту саму кнопку, а якщо її вже нема — на обрану мову */
+function refocus(box, el){
+  const sig = b => b.getAttribute("onclick")+"|"+b.getAttribute("data-l");
+  const b = [...box.querySelectorAll("button")].find(b=>sig(b)===sig(el)) || box.querySelector(".langs .sel");
+  if(b) b.focus({preventScroll:true});
+}
+function pickTo(v){
+  changePrefs({to:v});
+  redrawBox("lang-box", langBox());
+}
+function pickUi(v){
+  changePrefs({ui:v});
+  if(syncKey) syncMsg = T(...syncKey);
+  if(noteKey) document.getElementById("savenote").textContent = T(noteKey);
+  /* перемальовуємо весь екран, але введене в поля і місце на сторінці зберігаємо */
+  const ids = ["gh-owner","gh-repo","gh-token","backup-ta"], val = ids.map(id=>document.getElementById(id).value);
+  const zone = document.getElementById("backup-zone").style.display, y = window.scrollY, el = document.activeElement;
+  render();
+  ids.forEach((id,i)=>{ document.getElementById(id).value = val[i]; });
+  document.getElementById("backup-zone").style.display = zone;
+  if(el && el.tagName==="BUTTON") refocus(app, el);
+  window.scrollTo(0, y);
+}
+function pickLearn(name){
+  if(!String(name||"").trim()) return;
+  changePrefs({from:name});
+  view.otherLang = false; view.posTab = "";
+  redrawBox("learn-box", learnBox());
+  const note = document.getElementById("reset-note");
+  if(note) note.textContent = resetNote();
+  updateDictHint();
+}
+function pickOther(){
+  const el = document.getElementById("other-lang");
+  if(el) pickLearn(el.value);
+}
+function toggleOther(){
+  view.otherLang = !view.otherLang;
+  redrawBox("learn-box", learnBox());
+  const el = document.getElementById("other-lang");
+  if(el) el.focus({preventScroll:true});
+}
+/* вибір мови, яку вчимо: у налаштуваннях і на екранах додавання */
+function learnBox(){
+  /* порядок сталий: кнопки не міняються місцями, коли обирають іншу */
+  const all = Object.keys(LANGS), pos = n => (all.indexOf(langId(n))+1) || 99, names = new Map();
+  const more = [...otherLangs(), prefs.from].sort((a,b)=>pos(a)-pos(b) || (langId(a)<langId(b) ? -1 : 1));
+  for(const n of ["Англійська","Німецька","Іспанська", ...more]) names.set(langId(n), n);
+  let html = "<div class='langs'>";
+  for(const [id,n] of names)
+    html += "<button class='btn small"+(id===learnId()?" sel":"")+"' aria-pressed='"+(id===learnId())+"' data-l='"+esc(n)+"' onclick='pickLearn(this.dataset.l)'>"+esc(langName(n))+"</button>";
+  html += "<button class='btn small ghost' aria-expanded='"+!!view.otherLang+"' onclick='toggleOther()'>"+T("Інша…")+"</button></div>";
+  if(view.otherLang)
+    html += "<div class='row' style='margin-top:8px'><input id='other-lang' class='field' style='margin:0;flex:2;min-width:0' maxlength='40' list='langlist' placeholder='"+esc(T("Назва мови"))+"' onkeydown=\"if(event.key==='Enter')pickOther()\">"+
+      "<datalist id='langlist'>"+Object.keys(LANGS).filter(id=>id!==prefs.to && !names.has(id)).map(id=>"<option value='"+esc(langName(id))+"'>").join("")+"</datalist>"+
+      "<button class='btn small' onclick='pickOther()'>"+T("Обрати")+"</button></div>";
+  return html;
+}
+function langBox(){
+  const seg = (fn, cur, val, label) => "<button class='btn small"+(cur===val?" sel":"")+"' aria-pressed='"+(cur===val)+"' onclick=\""+fn+"('"+val+"')\">"+label+"</button>";
+  return "<div class='lab'>"+T("Мова інтерфейсу")+"</div>"+
+    "<div class='row'>"+seg("pickUi", prefs.ui, "uk", "Українська")+seg("pickUi", prefs.ui, "ru", "Русский")+"</div>"+
+    "<div class='lab'>"+T("Мова перекладу")+"</div>"+
+    "<div class='row'>"+seg("pickTo", prefs.to, "uk", langName("uk"))+seg("pickTo", prefs.to, "ru", langName("ru"))+"</div>"+
+    "<div class='sub' style='margin-top:6px'>"+T("Нею будуть переклади в нових піснях і словах та самі промпти для Claude. Уже додані картки не зміняться.")+"</div>"+
+    "<div class='lab'>"+T("Мова, яку вчиш")+"</div>"+
+    "<div id='learn-box'>"+learnBox()+"</div>"+
+    "<div class='sub' style='margin-top:6px'>"+T("На головній, у тестах і статистиці видно лише цю мову. Додане іншими мовами не зникає: перемкни назад, і воно повернеться.")+"</div>";
+}
+/* рядок під заголовком; за звичних «англійська → українська» його нема */
+function langLine(){
+  if(learnId()==="en" && prefs.to==="uk" && !otherLangs().length) return "";
+  return "<div class='sub' style='margin:-8px 0 10px;cursor:pointer' onclick=\"go('settings')\">🌐 "+esc(langName(prefs.from))+" → "+esc(langName(prefs.to))+"</div>";
+}
+function otherLangsNote(){
+  const o = otherLangs();
+  if(!o.length) return "";
+  return "<p class='sub'>"+T("Раніше додане іншими мовами на місці:")+"</p><div class='langs' style='margin-bottom:12px'>"+
+    o.map(n=>"<button class='btn small' data-l='"+esc(n)+"' onclick='pickLearn(this.dataset.l);render()'>"+esc(langName(n))+"</button>").join("")+"</div>";
+}
 
 /* прибирає повтори між блоками однієї мови: слово лишається лише в НАЙНИЖЧОМУ рівні */
 const LVL_ORDER = {A1:0,A2:1,B1:2,B2:3,C1:4,C2:5};
-function dedupeDecks(){
+function dedupeDecks(s){
   let removed = 0;
-  const langs = [...new Set(state.decks.map(d=>norm(d.lang)))];
+  const langs = [...new Set(s.decks.map(colLang))];
   for(const lg of langs){
-    const decks = state.decks.filter(d=>norm(d.lang)===lg)
+    const decks = s.decks.filter(d=>colLang(d)===lg)
       .sort((a,b)=>(LVL_ORDER[a.level]??9)-(LVL_ORDER[b.level]??9));
-    const seen = new Set();
+    const seen = new Map();
     for(const d of decks){
       const before = d.items.length;
       d.items = d.items.filter(it=>{
-        const k = it.kind+"|"+norm(it.text);
-        if(seen.has(k)) return false;
-        seen.add(k);
-        return true;
+        const k = cardKey(lg, it), e = seen.get(k);
+        if(!e){ seen.set(k, it); return true; }
+        /* якщо про прибрану картку рішення свіжіше — воно переходить до тієї, що лишилась */
+        if(later(e, it, 0)===it){
+          if(it.status!==e.status){ e.status = it.status; e.unsureStreak = it.unsureStreak||0; }
+          if(it.m) e.m = it.m;
+        }
+        return false;
       });
       removed += before - d.items.length;
     }
@@ -264,21 +666,26 @@ function dedupeDecks(){
 function normState(){
   if(!Array.isArray(state.songs)) state.songs = [];
   if(!Array.isArray(state.decks)) state.decks = [];
-  if(!state.known || typeof state.known !== "object") state.known = {};
   if(!state.daily || typeof state.daily !== "object") state.daily = {};
+  const seen = seenBy(state);
+  delete state.daily.seen;
+  if(!state.gone || typeof state.gone !== "object") state.gone = {};
+  /* дані з версій до 2.0: позначок часу на картках ще нема */
+  if(!state.v){ state.v = 2; state.base = state.updated||0; if(state.synced===undefined) state.synced = state.base; state.saw = seen || undefined; }
   for(const d of state.decks){
-    const c = deckLangCode(d.lang);
+    const c = voiceOf(d.lang);
     for(const it of d.items){
       if(!it.lc) it.lc = c;
       if(it.kind==="word" && !it.pos) it.pos = "other";
     }
   }
   /* якщо чистка щось прибрала — позначаємо стан новішим, щоб він запушився */
-  if(dedupeDecks() > 0) touch();
+  if(foldDecks(state) + dedupeDecks(state) > 0) touch();
+  rebuildKnown();
 }
 const allCols = () => state.songs.concat(state.decks);
 /* пісні і словник — окремі навчальні блоки; scope вибирає один з них */
-const scopeCols = sc => sc==="dict" ? state.decks : state.songs;
+const scopeCols = sc => sc==="dict" ? myDecks() : mySongs();
 
 async function load(){
   try{
@@ -286,7 +693,7 @@ async function load(){
       backend = "claude"; storageOk = true;
       try{
         const res = await window.storage.get(KEY);
-        if(res && res.value) state = JSON.parse(res.value);
+        if(res && res.value) state = byOld(JSON.parse(res.value));
       }catch(e){ /* ключа ще нема — норм */ }
       normState();
       return;
@@ -295,7 +702,7 @@ async function load(){
   try{
     const raw = localStorage.getItem(KEY);
     backend = "local"; storageOk = true;
-    if(raw) state = JSON.parse(raw);
+    if(raw) state = byOld(JSON.parse(raw));
   }catch(e){ backend = "none"; storageOk = false; }
   normState();
 }
@@ -303,8 +710,8 @@ async function load(){
 function rebind(){
   if(!session) return;
   const m = new Map();
-  for(const c of allCols()) for(const it of c.items) if(it.id) m.set(it.id, it);
-  const fresh = it => { const x = m.get(it.id); return x && x.text===it.text && x.t===it.t ? x : it; };
+  for(const c of allCols()) if(colLang(c)===session.lang) for(const it of c.items){ m.set(cardKey(session.lang, it), it); if(it.id) m.set(it.id, it); }
+  const fresh = it => { const x = m.get(it.id) || m.get(cardKey(session.lang, it)); return x && x.text===it.text && x.t===it.t ? x : it; };
   if(session.queue) session.queue = session.queue.map(fresh);
   if(session.qs) for(const q of session.qs) q.it = fresh(q.it);
 }
@@ -313,10 +720,21 @@ function rebind(){
 function takeStored(any){
   if(backend!=="local") return false;
   try{
-    const s = JSON.parse(localStorage.getItem(KEY));
-    if(!s || !Array.isArray(s.songs) || (!any && (s.updated||0) < (state.updated||0))) return false;
-    if(s.updated===state.updated && s.linked===state.linked) return false;
-    state = s; normState(); rebind();
+    const raw = JSON.parse(localStorage.getItem(KEY));
+    /* v нема зовсім: стара вкладка 1.9 щойно взяла файл з GitHub, а наші зміни могли туди ще не потрапити */
+    const lost = raw && !raw.v && state.synced!==state.updated, s = byOld(raw);
+    if(!s || !Array.isArray(s.songs)) return false;
+    if(!unsaved && s.updated===state.updated && s.linked===state.linked){ state.synced = s.synced; return false; }
+    if((unsaved || lost) && s.linked===state.linked){ // зміни є в обох вкладках — об'єднуємо
+      state = mergeState(state, s); touch(); rebuildKnown(); rebind();
+      clearTimeout(saveT); saveT = setTimeout(flush, 600);
+      return true;
+    }
+    if(!any && (s.updated||0) < (state.updated||0)) return false;
+    const was = state, from19 = !s.v;
+    state = s; normState();
+    if(from19 && keepTwins(was)) save();
+    rebind();
   }catch(e){ return false; }
   if(pendingLink && syncLinked()){ // на «Які дані залишити?» уже відповіли в іншій вкладці
     pendingLink = null; setSyncMsg("");
@@ -335,7 +753,8 @@ window.addEventListener("storage", e=>{
 let unsaved = false; // є зміни, яких ще нема у сховищі
 let saveT = null, saving = false, dirty = false, failNote = false;
 /* час зміни ніколи не йде назад: якщо годинник іншого пристрою поспішає, наші новіші зміни все одно новіші */
-function touch(){ state.updated = Math.max(Date.now(), (state.updated||0)+1); }
+let floor = 0; // час останнього файла, який записуємо при підключенні: зміни, зроблені за цей час, мають бути новіші
+function touch(){ state.updated = Math.max(Date.now(), (state.updated||0)+1, floor+1); }
 function save(){
   touch();
   unsaved = true;
@@ -347,7 +766,7 @@ function save(){
 async function flush(){
   if(saving){ dirty = true; return; }
   saving = true;
-  const payload = JSON.stringify(state);
+  const payload = JSON.stringify(Object.assign({}, state, {own: state.updated}));
   let ok = false;
   if(backend === "local"){
     try{ localStorage.setItem(KEY, payload); ok = true; unsaved = false; }catch(e){}
@@ -374,7 +793,9 @@ async function flush(){
   if(failNote){ failNote = false; showSaveNote("Збережено ✓", true); }
   if(dirty){ dirty = false; flush(); }
 }
-function showSaveNote(text, autohide){
+let noteKey = ""; // напис унизу екрана; ключ — щоб перекласти його разом з інтерфейсом
+function showSaveNote(key, autohide){
+  noteKey = key;
   let el = document.getElementById("savenote");
   if(!el){
     el = document.createElement("div");
@@ -384,7 +805,7 @@ function showSaveNote(text, autohide){
       "padding:8px 12px;font-size:13px;color:var(--yellow-t);text-align:center;z-index:9";
     document.body.appendChild(el);
   }
-  el.textContent = text;
+  el.textContent = T(key);
   el.style.color = autohide ? "var(--green-t)" : "var(--yellow-t)";
   el.style.display = "block";
   if(autohide) setTimeout(()=>{ el.style.display = "none"; }, 2500);
@@ -406,18 +827,18 @@ const speakStr = it => (it.a ? it.a+" " : "")+it.text;
 function speakCur(){
   if(!session || !session.queue || !session.queue.length) return;
   const it = session.queue[0];
-  speak(speakStr(it), it.lc);
+  speak(speakStr(it), it.lc || voiceOf(session.lang));
 }
 function speakTest(){
   if(!session || !session.qs) return;
   const q = session.qs[session.idx];
-  if(q) speak(speakStr(q.it), q.it.lc);
+  if(q) speak(speakStr(q.it), q.it.lc || voiceOf(session.lang));
 }
 function speakItem(id){
   const s = songById(view.songId);
   if(!s) return;
   const it = s.items.find(i=>i.id===id);
-  if(it) speak(speakStr(it), it.lc);
+  if(it) speak(speakStr(it), it.lc || voiceOf(colLang(s)));
 }
 
 /* ---------- щоденна серія ---------- */
@@ -441,7 +862,7 @@ function streakDays(){
 /* ---------- github sync ---------- */
 const SKEY = "lyrics-trainer-sync";
 let sync = { owner:"", repo:"", token:"", branch:"main", path:"progress.json" };
-let syncBusy = false, syncMsg = "", lastSha = null, pushT = null;
+let syncBusy = false, syncMsg = "", syncKey = null, lastSha = null, pushT = null;
 const syncOn = () => !!(sync.owner && sync.repo && sync.token);
 /* syncOn = поля заповнені; syncLinked = дані цього пристрою вже узгоджені з цим репозиторієм.
    Позначка state.linked зберігається разом із самим прогресом (одним записом) і ставиться лише після
@@ -452,8 +873,8 @@ const linkId = () => (sync.owner+"/"+sync.repo).toLowerCase();
 const syncLinked = () => syncOn() && (state.linked===linkId() || state.linked===undefined);
 const hasData = s => !!(s && ((s.songs && s.songs.length) || (s.decks && s.decks.length)));
 let pendingLink = null; // прогрес із GitHub, поки людина обирає, які дані залишити
-/* у progress.json і резервну копію позначка не потрапляє */
-const stateText = () => JSON.stringify(Object.assign({}, state, {linked: undefined}));
+/* у progress.json і резервну копію службові позначки цього пристрою не потрапляють */
+const stateText = (s = state) => JSON.stringify(Object.assign({}, s, {daily: Object.assign({}, s.daily, {seen: s.updated}), own: s.updated, linked: undefined, synced: undefined}));
 /* позначки ще нема (дані з 1.8 або підключали порожнє до порожнього): дані чужі, якщо вони є лише
    з одного боку або нема жодної спільної пісні чи блока */
 function foreign(remote){
@@ -472,13 +893,7 @@ async function relink(){
 function askLink(remote){
   state.linked = "";
   pendingLink = remote;
-  setSyncMsg("Дані є і на GitHub, і на цьому пристрої — обери, які залишити.");
-}
-/* позначку зберігаємо одразу, щоб вона не загубилась до наступної зміни */
-function markLinked(id){
-  if(!hasData(state) || state.linked===id) return;
-  state.linked = id;
-  if(backend!=="none") flush();
+  setSyncMsg("Дані є і на GitHub, і на цьому пристрої — обери, що з ними зробити.");
 }
 /* після зміни даних оновлюємо лише екрани, що їх показують: не стираємо вставлений текст і не рвемо тренування */
 function renderData(){
@@ -530,111 +945,331 @@ async function ghRead(){
   else {
     const r = await ghFetch("https://api.github.com/repos/"+sync.owner+"/"+sync.repo+"/git/blobs/"+j.sha,
       {headers: Object.assign(ghHeaders(), {"Accept":"application/vnd.github.raw+json"})});
-    if(!r.ok) throw new Error("GitHub не віддав progress.json (помилка "+r.status+")");
+    if(!r.ok) throw keyErr("GitHub не віддав progress.json (помилка {0})", r.status);
     text = await r.text();
   }
   let remote;
-  try{ remote = JSON.parse(text); }
-  catch(e){ throw new Error("progress.json у репозиторії пошкоджений — не вдалося прочитати"); }
+  try{ remote = byOld(JSON.parse(text)); }
+  catch(e){ throw keyErr("progress.json у репозиторії пошкоджений — не вдалося прочитати"); }
   return {status:200, sha:j.sha, remote};
 }
+/* помилка з текстом, який можна перекласти: ключ і підстановки для T() */
+const keyErr = (...key) => Object.assign(new Error(key[0]), {key});
 function syncErr(e, netMsg){
-  setSyncMsg(e && e.net ? netMsg : "Помилка синхронізації: "+((e && e.message) || "невідома")+". Прогрес збережений локально");
+  if(e && e.net) setSyncMsg(netMsg);
+  else setSyncMsg("Помилка синхронізації: {0}. Прогрес збережений локально", (e && (e.key || e.message)) || "?");
 }
-function setSyncMsg(m){
-  syncMsg = m;
+/* key — рядок для T(); запам'ятовуємо його, щоб повідомлення переклалося разом з інтерфейсом */
+function setSyncMsg(key, ...args){
+  syncKey = key ? [key, ...args] : null;
+  syncMsg = key ? T(key, ...args) : "";
   const el = document.getElementById("sync-status");
-  if(el) el.textContent = m;
+  if(el) el.textContent = syncMsg;
 }
-function adoptRemote(remote){
-  const localDecks = state.decks || [];
-  const localDaily = state.daily || {};
-  state = { songs: remote.songs||[], decks: remote.decks, known: remote.known||{},
-    daily: remote.daily||{}, updated: remote.updated, linked: hasData(remote) ? linkId() : undefined };
+/* ---------- об'єднання двох пристроїв ----------
+   Кожна відповідь ставить картці позначку часу m, тому при злитті двох станів по кожному слову виграє
+   пізніше рішення, а не весь файл цілком. Видалене запам'ятовується в state.gone {id: час}, щоб не
+   повернулося з іншого пристрою. state.base — час даних, у яких позначок ще не було (версії до 2.0);
+   state.synced — версія, яку востаннє звірено з GitHub (лише на цьому пристрої) */
+const colsOf = s => (s.songs||[]).concat(s.decks||[]);
+const mOf = x => x.m || 0;
+const baseOf = s => s.v ? (s.base||0) : (s.updated||0);
+const maxes = (a, b) => { const r = Object.assign({}, a); for(const k in b||{}) r[k] = Math.max(r[k]||0, b[k]); return r; };
+const moved = {}; // блоки, які злилися з іншими: старий id → новий
+/* час для нового рішення: завжди пізніший за все, що цей пристрій уже бачив */
+function stamp(){ touch(); return state.updated; }
+const RANK = {new:0, dont:1, unsure:2, know:3};
+/* версії до 2.0 позначок не пишуть і гублять state.gone, зате зберігають лічильник daily. Тому кладемо в нього час файла:
+   якщо у файлі від 1.9 він не менший за нашу звірену версію, той пристрій бачив усе наше.
+   Після оновлення такого пристрою до 2.0 це число лишається в state.saw */
+const seenBy = s => (s.v ? s.saw : (s.daily||{}).seen) || 0;
+/* Поряд із 2.0 може лишатися відкритою вкладка 1.9: вона бере зі сховища наш стан з усіма позначками, змінює статуси без m
+   і записує. own — updated на час запису версією 2.0; 1.9 його не оновлює, тож якщо вони різні, це запис від 1.9 */
+function byOld(s){
+  if(s && s.v && s.own!==undefined && s.own!==s.updated){
+    s.daily = Object.assign({}, s.daily, {seen: Math.max(s.saw||0, s.synced||0)});
+    delete s.v; delete s.base; delete s.saw;
+  }
+  if(s) delete s.own;
+  return s;
+}
+/* чи враховано в a всі заняття з b: лічильники за кожен день не менші */
+const hasDays = (a, b) => Object.keys(b||{}).every(k=>k==="seen" || ((a||{})[k]||0)>=b[k]);
+/* чи враховано в a всі рішення з b: про спільні картки там відповідали не раніше */
+const hasMarks = (a, b) => { const at = new Map(colsOf(a).flatMap(c=>c.items).map(i=>[i.id, mOf(i)])); return colsOf(b).every(c=>c.items.every(i=>!at.has(i.id) || at.get(i.id)>=mOf(i))); };
+/* чиє рішення про слово пізніше; за однакового часу side > 0 — перевага a, side < 0 — b, 0 — вищий статус */
+function later(a, b, side){
+  if(mOf(a)!==mOf(b)) return mOf(a)>mOf(b) ? a : b;
+  if(side) return side>0 ? a : b;
+  return (RANK[a.status]-RANK[b.status] || (a.unsureStreak||0)-(b.unsureStreak||0)) < 0 ? b : a;
+}
+/* одна картка з двох: рішення — пізніше, а порожні поля доповнюються з іншої */
+function mergeCard(a, b, side){
+  const w = later(a, b, side), o = w===a ? b : a, r = Object.assign({}, w);
+  for(const k of ["a","tr","c","lc"]) if(!r[k] && o[k]) r[k] = o[k];
+  if((!r.pos || r.pos==="other") && o.pos) r.pos = o.pos;
+  return r;
+}
+/* однакова мова й рівень — один блок (наприклад, його створили на двох пристроях) */
+function foldDecks(s){
+  const by = new Map(), key = (d, i) => cardKey(langId(d.lang), i);
+  for(const d of s.decks.slice().sort((a,b)=>(a.added||0)-(b.added||0) || (a.id<b.id ? -1 : 1))){
+    const k = langId(d.lang)+"|"+d.level, e = by.get(k);
+    if(!e){ by.set(k, d); continue; }
+    const at = new Map(e.items.map((i,n)=>[key(e, i), n]));
+    for(const i of d.items){
+      const n = at.get(key(d, i));
+      if(n===undefined){ at.set(key(d, i), e.items.length); e.items.push(i); }
+      else e.items[n] = Object.assign(mergeCard(e.items[n], i, 0), {id: e.items[n].id});
+    }
+    e.parts = Math.max(e.parts||0, d.parts||0);
+    if(d.pm || e.pm) e.pm = Math.max(d.pm||0, e.pm||0);
+    if(d.m || e.m) e.m = Math.max(mOf(d), mOf(e));
+    moved[d.id] = e.id;
+  }
+  const n = s.decks.length - by.size;
+  if(n) s.decks = s.decks.filter(d=>by.get(langId(d.lang)+"|"+d.level)===d);
+  return n;
+}
+/* те саме слово має один статус скрізь: копії, яких на іншому пристрої не було, отримують останнє рішення.
+   both — картки, які були на обох */
+function alignCopies(s, both){
+  const by = new Map();
+  for(const c of colsOf(s)){
+    const l = colLang(c);
+    for(const i of c.items){ const k = l+"|"+cardKey(l, i), g = by.get(k); if(g) g.push(i); else by.set(k, [i]); }
+  }
+  for(const g of by.values()){
+    if(g.length<2) continue;
+    const done = g.filter(i=>i.status!=="new"); // «нові» не рахуємо: прогрес однієї пісні могли скинути, інших це не стосується
+    if(!done.length) continue;
+    const w = done.reduce((a,b)=>later(a, b, 0));
+    for(const i of g){
+      if(i.status===w.status) continue;
+      /* «новій» зараховуємо лише «знаю» і лише слова, як при імпорті. Якщо вона нова на обох пристроях — її скинули, не чіпаємо */
+      const skip = i.status==="new" ? both.has(i.id) || w.status!=="know" || i.kind!=="word" || mOf(i)>mOf(w) : later(i, w, 0)!==w;
+      if(!skip){ i.status = w.status; i.unsureStreak = 0; if(w.m) i.m = w.m; }
+    }
+  }
+}
+function mergeState(L, R){
+  const side = Math.sign(baseOf(R)-baseOf(L)), hi = side>0 ? R : L, lo = side>0 ? L : R;
+  /* картки без позначок часу (ще з 1.9): новіший файл правий, лише якщо він бачив усі заняття старішого;
+     інакше вчили на обох, і лишаємо вищий статус, щоб нічого не загубити */
+  const knew = (seenBy(hi) && seenBy(hi)>=baseOf(lo)) || hasDays(hi.daily, lo.daily), both = new Set();
+  const gone = maxes(L.gone, R.gone), daily = maxes(L.daily, R.daily);
+  delete daily.seen;
+  const ck = i => i.id || i.kind+"|"+norm(i.text);
+  const join = (rs, ls) => {
+    const m = new Map();
+    for(const c of rs||[]) m.set(c.id, Object.assign({}, c, {items: c.items.map(i=>Object.assign({}, i))}));
+    for(const c of ls||[]){
+      const e = m.get(c.id), items = new Map((e ? e.items : []).map(i=>[ck(i), i]));
+      for(const i of c.items){
+        const x = items.get(ck(i));
+        if(x) both.add(i.id);
+        items.set(ck(i), x ? mergeCard(x, i, knew || mOf(i) ? side : 0) : Object.assign({}, i));
+      }
+      const n = Object.assign({}, c, e, {items: [...items.values()]});
+      if(e){
+        for(const k of ["m","pm","parts"]) if(c[k] || e[k]) n[k] = Math.max(c[k]||0, e[k]||0);
+        /* pm — коли все тут задала резервна копія: новіших порцій у ній ще нема, тож беремо її число (і ту, що долили вже після неї) */
+        if(n.parts && (c.pm||0)!==(e.pm||0)){
+          const [p, q] = (c.pm||0)>(e.pm||0) ? [c, e] : [e, c], at = p.parts||0;
+          n.parts = q.parts===at+1 && mOf(q)>p.pm ? at+1 : at;
+        }
+      }
+      m.set(c.id, n);
+    }
+    /* блок, у який після видалення долили слова на іншому пристрої, лишається */
+    return [...m.values()].filter(c=>!(gone[c.id]>=mOf(c)))
+      .map(c=>{
+        const left = new Map();
+        for(const i of c.items) if(alive(i, gone, c.pm)){ const x = left.get(ck(i)); left.set(ck(i), x ? mergeCard(x, i, 0) : i); }
+        c.items = [...left.values()];
+        return c;
+      });
+  };
+  const s = Object.assign({}, R, L, { v:2, base: Math.max(baseOf(L), baseOf(R)), saw: Math.max(seenBy(L), seenBy(R)) || undefined, gone, daily, known:{}, linked: L.linked, synced: L.synced,
+    songs: join(R.songs, L.songs).sort((a,b)=>(b.added||0)-(a.added||0)), decks: join(R.decks, L.decks),
+    updated: Math.max(L.updated||0, R.updated||0) });
+  foldDecks(s); alignCopies(s, both); dedupeDecks(s);
+  return s;
+}
+/* вміст стану одним рядком, незалежно від порядку карток і полів: чи є між двома станами різниця */
+function canon(s){
+  const obj = o => JSON.stringify(Object.keys(o||{}).filter(k=>k!=="items" && k!=="seen" && o[k]).sort().map(k=>[k, o[k]]));
+  const col = c => obj(c)+c.items.map(obj).sort().join();
+  return [(s.songs||[]).map(col).sort().join(), (s.decks||[]).map(col).sort().join(), obj(s.daily), obj(s.gone), baseOf(s)].join("#");
+}
+/* «Об'єднати все» при першому підключенні обіцяє, що нічого не зникне. Тому видалене чи скинуте на одному боці
+   повертається, якщо воно є на іншому. Час ставимо одразу після видалення чи скидання: решта пристроїв вирішить так само,
+   а справжня пізніша відповідь, яку хтось із них ще не записав, лишиться головною */
+function mergeAll(L, R){
+  const l = JSON.parse(JSON.stringify(L)), r = JSON.parse(JSON.stringify(R)), last = new Map();
+  const word = (c, i) => colLang(c)+"|"+cardKey(colLang(c), i);
+  const pair = (c, i) => c.deck ? word(c, i) : i.id; // у словнику слово одне на мову, навіть якщо блоки створювали окремо
+  for(const [s, o] of [[l, r], [r, l]]){
+    const gone = o.gone||{};
+    for(const c of colsOf(s)){
+      if(gone[c.id]>=mOf(c)) c.m = gone[c.id]+1;
+      for(const i of c.items) newId(i, gone);
+    }
+  }
+  for(const c of colsOf(l).concat(colsOf(r))) for(const i of c.items){
+    const k = word(c, i), e = last.get(k);
+    if(i.status!=="new" && (!e || later(e, i, 0)===i)) last.set(k, i);
+  }
+  for(const [s, o] of [[l, r], [r, l]]){
+    const his = new Map();
+    for(const c of colsOf(o)) for(const i of c.items) if(i.status!=="new") his.set(pair(c, i), i);
+    for(const c of colsOf(s)) for(const i of c.items){
+      const x = i.status==="new" && his.get(pair(c, i));
+      if(!x) continue;
+      const z = last.get(word(c, i)), w = later(z, x, 0); // могли відповісти пізніше на це слово в іншій пісні
+      i.status = w.status; i.unsureStreak = w.unsureStreak||0; i.m = Math.max(mOf(i)+1, mOf(w));
+    }
+  }
+  /* слова повертаються з обох боків — отже, і номер порції більший */
+  for(const d of l.decks||[]) for(const e of r.decks||[]) if(d.id===e.id && (d.pm || e.pm)){
+    d.parts = e.parts = Math.max(d.parts||0, e.parts||0);
+    d.pm = e.pm = Math.max(d.pm||0, e.pm||0);
+  }
+  return mergeState(l, r);
+}
+/* видалена картка повертається під новим id, на кожному пристрої однаковим */
+function newId(i, gone){
+  if(!i.id) i.id = uid();
+  while(gone[i.id]!==undefined) i.id += "~"+gone[i.id].toString(36);
+}
+/* видалена картка не повертається — хіба що її відновили копією вже після видалення (pm — час копії) */
+function alive(i, gone, pm){
+  while(gone[i.id]!==undefined){
+    if(!(pm && mOf(i)>=pm && gone[i.id]<pm)) return false;
+    i.id += "~"+gone[i.id].toString(36);
+  }
+  return true;
+}
+/* «Залишити з цього пристрою»: наші дані отримують пізніший час, ніж усе на GitHub, а зайве там позначається видаленим */
+function supersede(L, R, up){
+  const s = JSON.parse(JSON.stringify(L));
+  s.gone = maxes(R.gone, s.gone);
+  for(const c of colsOf(s)){
+    c.m = c.pm = up;
+    for(const i of c.items){ newId(i, s.gone); i.m = up; }
+  }
+  const ours = new Set(colsOf(s).flatMap(c=>[c.id, ...c.items.map(i=>i.id)])); // лише тепер: newId міг змінити id
+  for(const c of colsOf(R)){
+    if(!ours.has(c.id)) s.gone[c.id] = up;
+    else for(const i of c.items) if(i.id && !ours.has(i.id)) s.gone[i.id] = up;
+  }
+  return s;
+}
+
+function adoptRemote(remote, clean){
+  const old = state;
+  state = Object.assign({}, remote, { songs: remote.songs||[], decks: remote.decks, known:{}, daily: Object.assign({}, remote.daily),
+    gone: Object.assign({}, clean ? null : old.gone, remote.gone), v:2, base: baseOf(remote), saw: seenBy(remote) || undefined, synced: remote.updated||0,
+    updated: remote.updated, linked: hasData(remote) ? linkId() : undefined });
   /* захист: якщо запис у репозиторії зробила стара версія сайту (взагалі без поля decks),
      не даємо їй стерти локальний словник — повертаємо свій і одразу пушимо назад */
   if(!Array.isArray(state.decks)){
-    state.decks = localDecks;
-    if(localDecks.length){ touch(); schedulePush(); }
+    state.decks = old.decks || [];
+    if(state.decks.length){ touch(); schedulePush(); }
   }
-  for(const k in localDaily) state.daily[k] = Math.max(state.daily[k]||0, localDaily[k]);
-  normState(); rebuildKnown(); rebind();
+  const kept = !clean && keepTwins(old);
+  normState(); rebind();
+  return kept;
 }
-async function pullRemote(silent){
+/* версія 1.9 вважає німецькі essen і das Essen повтором і прибирає з блоків друге слово — повертаємо його.
+   Справді видалене слово 2.0 позначає в state.gone */
+function keepTwins(old){
+  let n = 0;
+  for(const d of old.decks||[]){
+    const e = colLang(d)==="de" && state.decks.find(x=>x.id===d.id);
+    if(!e) continue;
+    const all = state.decks.filter(x=>colLang(x)==="de").flatMap(x=>x.items), ids = new Set(all.map(i=>i.id));
+    const keys = new Set(all.map(i=>cardKey("de", i))), low = new Set(all.map(i=>i.kind+"|"+norm(i.text)));
+    for(const i of d.items)
+      if(!ids.has(i.id) && state.gone[i.id]===undefined && !keys.has(cardKey("de", i)) && low.has(i.kind+"|"+norm(i.text))){ e.items.push(i); n++; }
+  }
+  return n>0;
+}
+/* звіряє наші дані з прочитаними з GitHub: took — узяли звідти нове, push — нам є що записати */
+function reconcile(remote){
+  const ru = remote.updated||0, lu = state.updated||0;
+  if(ru===lu && (state.synced===lu || canon(state)===canon(remote))) return {};
+  /* тут від останньої звірки нічого не змінювали — беремо новіше цілком, але лише якщо його автор бачив усе наше.
+     Інакше об'єднуємо: 1.9 могла перезаписати файл давніми даними, а в нас могли лишитися незаписані зміни ще з 1.9 */
+  const old = state.base===lu, rb = baseOf(remote);
+  const saw = seenBy(remote)>=lu || (old && (!remote.v || rb>=lu));
+  if(ru>lu && state.synced===lu && saw && hasDays(remote.daily, state.daily) && hasMarks(remote, state)){
+    const push = adoptRemote(remote) && !!remote.v; // файл від 1.9 не виправляємо: вона прибрала б слово знову
+    if(push) touch();
+    return {took:true, push};
+  }
+  const m = mergeState(state, remote), c = canon(m), took = c!==canon(state), push = c!==canon(remote) || lu>ru;
+  if(took){ state = m; rebuildKnown(); rebind(); }
+  if(!push) state.updated = ru;
+  else if(took || ru>=lu){ state.updated = Math.max(lu, ru); touch(); }
+  return {took, push};
+}
+/* дані цього пристрою і GitHub однакові; upd — версія, яку звірено */
+function markSynced(id, upd){
+  const link = hasData(state) ? id : state.linked;
+  if(state.synced===upd && state.linked===link) return;
+  state.synced = upd; state.linked = link;
+  if(backend!=="none") flush();
+}
+/* одна звірка: прочитати → об'єднати → записати, якщо є що. Якщо поки писали, файл змінив інший пристрій (409) — ще раз */
+async function syncRemote(silent, start, offline){
   if(!syncLinked() || syncBusy) return;
   syncBusy = true;
-  const id = linkId();
-  if(!silent) setSyncMsg("Перевіряю репозиторій…");
+  const id = linkId(), left = () => id!==linkId() || !syncLinked(); // поки чекали, синхронізацію змінили чи вимкнули
+  if(!silent) setSyncMsg(start);
   try{
-    const res = await ghRead();
-    if(id!==linkId() || !syncLinked()){ syncBusy = false; return; } // поки чекали, синхронізацію змінили чи вимкнули
-    if(res.status===404){
-      lastSha = null;
-      if(state.songs.length || state.decks.length){ syncBusy=false; await pushRemote(true); return; }
-      setSyncMsg("Підключено ✓ (у репозиторії ще немає даних)");
-    } else if(res.status===401 || res.status===403){
-      setSyncMsg("Помилка доступу — перевір токен і його права (Contents: Read and write)");
-    } else if(res.status!==200){
-      setSyncMsg("GitHub відповів помилкою "+res.status);
-    } else {
-      lastSha = res.sha;
-      const remote = res.remote;
-      if(foreign(remote)){ await relink(); return; }
-      if((remote.updated||0) > (state.updated||0)){
-        adoptRemote(remote);
-        if(backend!=="none") flush();
-        renderData();
-        setSyncMsg("Підтягнуто свіжіший прогрес з репозиторію ✓ "+timeStr());
-      } else if((state.updated||0) > (remote.updated||0)){
-        syncBusy = false; await pushRemote(true); return;
-      } else {
-        markLinked(id);
-        setSyncMsg("Синхронізовано ✓ "+timeStr());
+    let took = false;
+    for(let n = 0; ; n++){
+      const r = await ghRead();
+      if(left()) break;
+      if(r.status===401 || r.status===403){ setSyncMsg("Помилка доступу — перевір токен і його права (Contents: Read and write)"); break; }
+      if(r.status!==200 && r.status!==404){ setSyncMsg("GitHub відповів помилкою {0}", r.status); break; }
+      lastSha = r.status===200 ? r.sha : null;
+      if(r.status===200){
+        if(foreign(r.remote)){ await relink(); return; }
+        const d = reconcile(r.remote);
+        if(d.took){ took = true; if(backend!=="none") flush(); renderData(); }
+        if(!d.push){
+          markSynced(id, state.updated);
+          setSyncMsg(took ? "Підтягнуто свіжіший прогрес з репозиторію ✓ {0}" : "Синхронізовано ✓ {0}", timeStr());
+          break;
+        }
+      } else if(!hasData(state)){ setSyncMsg("Підключено ✓ (у репозиторії ще немає даних)"); break; }
+      const w = await putState(lastSha);
+      if(left()) break;
+      if(w.ok){
+        markSynced(id, w.sent);
+        setSyncMsg(took ? "Прогрес двох пристроїв об'єднано ✓ {0}" : "Синхронізовано ✓ {0}", timeStr());
+        break;
       }
+      if(w.status===409 && n<3) continue;
+      if(w.status===401 || w.status===403) setSyncMsg("Помилка доступу — перевір токен");
+      else setSyncMsg("Не вдалося записати ({0}) — спробую пізніше", w.status);
+      break;
     }
-  }catch(e){ syncErr(e, "Немає зв'язку з GitHub — працюю локально"); }
+  }catch(e){ syncErr(e, offline); }
   syncBusy = false;
 }
+const pullRemote = silent => syncRemote(silent, "Перевіряю репозиторій…", "Немає зв'язку з GitHub — працюю локально");
+const pushRemote = silent => syncRemote(silent, "Зберігаю в репозиторій…", "Немає зв'язку з GitHub — зміни збережені локально");
 /* один запис progress.json; sent = версія даних, яка поїхала */
-async function putState(sha){
-  const sent = state.updated;
-  const body = { message:"progress "+new Date().toISOString(), branch:sync.branch, content: b64enc(stateText()) };
+async function putState(sha, s = state){
+  const sent = s.updated;
+  const body = { message:"progress "+new Date().toISOString(), branch:sync.branch, content: b64enc(stateText(s)) };
   if(sha) body.sha = sha;
   const res = await ghFetch(ghUrl(false), {method:"PUT", headers:ghHeaders(), body:JSON.stringify(body)});
   if(res.ok) lastSha = (await res.json()).content.sha;
   return {ok:res.ok, status:res.status, sent};
-}
-async function pushRemote(silent){
-  if(!syncLinked() || syncBusy) return;
-  syncBusy = true;
-  const id = linkId();
-  if(!silent) setSyncMsg("Зберігаю в репозиторій…");
-  try{
-    // беремо актуальний sha, щоб не перетерти чужі зміни
-    const head = await ghRead();
-    if(id!==linkId() || !syncLinked()){ syncBusy = false; return; }
-    if(head.status===200){
-      lastSha = head.sha;
-      const remote = head.remote;
-      if(foreign(remote)){ await relink(); return; }
-      if((remote.updated||0) > (state.updated||0)){
-        // на сервері новіше — забираємо його замість запису
-        adoptRemote(remote);
-        if(backend!=="none") flush(); renderData();
-        setSyncMsg("На сервері був новіший прогрес — підтягнув його ✓");
-        syncBusy = false; return;
-      }
-    } else if(head.status===404){ lastSha = null; }
-    const w = await putState(lastSha);
-    if(id!==linkId() || !syncLinked()){ syncBusy = false; return; }
-    if(w.ok){
-      markLinked(id);
-      setSyncMsg("Синхронізовано ✓ "+timeStr());
-    } else if(w.status===401 || w.status===403){
-      setSyncMsg("Помилка доступу — перевір токен");
-    } else setSyncMsg("Не вдалося записати ("+w.status+") — спробую пізніше");
-  }catch(e){ syncErr(e, "Немає зв'язку з GitHub — зміни збережені локально"); }
-  syncBusy = false;
 }
 function schedulePush(){
   if(!syncLinked()) return;
@@ -656,9 +1291,9 @@ document.addEventListener("visibilitychange", ()=>{
 function timeStr(){ const d=new Date(); return d.getHours()+":"+String(d.getMinutes()).padStart(2,"0"); }
 setInterval(()=>{ if(!document.hidden) pullRemote(true); }, 5*60*1000);
 const uid = () => Math.random().toString(36).slice(2,10);
-const esc = s => String(s||"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const esc = s => String(s||"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; };
-const songById = id => state.songs.find(s=>s.id===id) || state.decks.find(d=>d.id===id);
+const songById = id => allCols().find(c=>c.id===id) || (moved[id] && state.decks.find(d=>d.id===moved[id]));
 const norm = w => String(w||"").toLowerCase().trim();
 
 function counts(song){
@@ -672,31 +1307,39 @@ function counts(song){
   c.total = song.items.length;
   return c;
 }
+/* ключ у словнику вивчених: англійські слова — як є, для інших мов — з кодом мови */
+const knownKey = (id, it) => (id==="en" ? "" : id+"|")+wordKey(id, it.text);
+const isKnown = (id, it) => state.known[knownKey(id, it)]===true; // саме true: слово може бути й «constructor»
 /* повна синхронізація: те саме слово/фраза має один статус скрізь —
-   у всіх піснях і в усіх блоках словника */
+   у всіх піснях і в усіх блоках словника цієї мови */
 function setStatusAll(it, status){
-  const key = norm(it.text);
-  for(const col of allCols())
-    for(const x of col.items)
-      if(x.kind===it.kind && norm(x.text)===key){ x.status = status; x.unsureStreak = 0; }
+  const id = (session && session.lang) || learnId(), key = cardKey(id, it), m = stamp();
+  for(const col of allCols()){
+    if(colLang(col)!==id) continue; // німецьке Kind і англійське kind — різні слова
+    for(const x of col.items) if(cardKey(id, x)===key){ x.status = status; x.unsureStreak = 0; x.m = m; }
+  }
   if(it.kind==="word"){
-    if(status==="know") state.known[key] = true;
-    else delete state.known[key];
+    if(status==="know") state.known[knownKey(id, it)] = true;
+    else delete state.known[knownKey(id, it)];
   }
 }
 function markKnown(it){ setStatusAll(it, "know"); }
 function demoteItem(it){ setStatusAll(it, it.status==="know" ? "unsure" : "dont"); }
-function rebuildKnown(){
-  state.known = {};
-  for(const s of allCols())
-    for(const it of s.items)
-      if(it.kind==="word" && it.status==="know") state.known[norm(it.text)] = true;
+function knownOf(s){
+  const known = {};
+  for(const c of colsOf(s)){
+    const id = colLang(c);
+    for(const it of c.items)
+      if(it.kind==="word" && it.status==="know") known[knownKey(id, it)] = true;
+  }
+  return known;
 }
+function rebuildKnown(){ state.known = knownOf(state); }
 function armConfirm(btn, fn){
   if(!btn.dataset.armed){
     btn.dataset.armed = "1";
     btn.dataset.label = btn.textContent;
-    btn.textContent = "Точно? (натисни ще раз)";
+    btn.textContent = T("Точно? (натисни ще раз)");
     btn.style.background = "var(--red)";
     btn.style.color = "var(--on-red)";
     setTimeout(()=>{ if(btn.isConnected && btn.dataset.armed){ delete btn.dataset.armed;
@@ -707,27 +1350,67 @@ function armConfirm(btn, fn){
 }
 function highlightCtx(it){
   if(!it.c) return "";
-  const re = new RegExp("("+it.text.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","i");
-  return "<div class='ctx'>«"+esc(it.c).replace(re,"<b>$1</b>")+"»</div>";
+  const m = new RegExp(it.text.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i").exec(it.c);
+  const s = !m || !m[0] ? esc(it.c) : esc(it.c.slice(0, m.index))+"<b>"+esc(m[0])+"</b>"+esc(it.c.slice(m.index+m[0].length));
+  return "<div class='ctx'>«"+s+"»</div>";
 }
-const kindTag = it => it.kind==="phrase" ? "<span class='tag'>фраза</span>" : "";
+const kindTag = it => it.kind==="phrase" ? "<span class='tag'>"+T("фраза")+"</span>" : "";
 /* слово з артиклем для відображення: <сірий артикль> слово */
 const wordDisp = it => (it.a ? "<span style='color:var(--muted)'>"+esc(it.a)+"</span> " : "")+esc(it.text);
-const posTag = it => (it.kind==="word" && it.pos && POS_ONE[it.pos]) ? "<span class='tag'>"+POS_ONE[it.pos]+"</span>" : "";
+const posTag = it => (it.kind==="word" && it.pos && POS_ONE[it.pos]) ? "<span class='tag'>"+T(POS_ONE[it.pos])+"</span>" : "";
 
-/* ---------- import: пісні ---------- */
-const PROMPT_TEXT =
+/* ---------- промпти ----------
+   Текст промпта — мовою перекладу (prefs.to), правила і приклади — під мову, яку вчимо */
+const LX = {
+  en:{art:"a, an, the", prep:"in, on, at...", pron:"I, you, he...", oh:"oh, ah...", inf:"running→run", one:"roses→rose",
+    hard:"through, choir, colonel, subtle, gauge, island, queue, ache, knight", easy:"run, love, feel"},
+  de:{gen:"der/die/das", nom:1, ex:"der", art:"der, die, das, ein, eine...", prep:"in, auf, mit...", pron:"ich, du, er...", oh:"oh, ach...", inf:"lief→laufen", one:"Rosen→Rose",
+    hard:"Orange, Ingenieur, Chance, Etage, Regie", easy:"Haus, gut, leben",
+    uk:["Іменники пиши з великої літери", "Дієслова з відокремлюваним префіксом збирай докупи: «ich rufe dich an» → anrufen; зворотні подавай разом із sich: sich freuen", "Прикметники — без відмінкових закінчень: schönes→schön"],
+    ru:["Существительные пиши с большой буквы", "Глаголы с отделяемой приставкой собирай вместе: «ich rufe dich an» → anrufen; возвратные давай вместе с sich: sich freuen", "Прилагательные — без падежных окончаний: schönes→schön"]},
+  es:{gen:"el/la", ex:"el", art:"el, la, los, un, una...", prep:"en, con, de...", pron:"yo, tú, él...", oh:"ay, eh...", inf:"corriendo→correr", one:"rosas→rosa",
+    hard:"México, show, hobby, jazz", easy:"casa, vivir, bueno",
+    uk:["Дієслова з приклеєними займенниками зводь до інфінітива: dámelo→dar; зворотні лишай із -se: me levanto→levantarse", "Прикметники — у чоловічому роді однини: rojas→rojo"],
+    ru:["Глаголы с приклеенными местоимениями приводи к инфинитиву: dámelo→dar; возвратные оставляй с -se: me levanto→levantarse", "Прилагательные — в мужском роде единственного числа: rojas→rojo"]}
+};
+/* однаково написане в таких мовах — одна картка, тож просимо зібрати всі значення в ній. В англійській усе як було,
+   а в німецькій іменник відрізняє велика літера */
+const sameRule = (id, uk) => id==="en" || id==="de" ? [] : [uk ?
+  'Якщо слова різних частин мови пишуться однаково ('+(id==="es" ? "poder / el poder, mañana / la mañana" : "як іспанські poder / el poder")+'), дай один запис: "pos" — за найуживанішим значенням, а в "t" — усі значення, наприклад: могти; влада (іменник). Саме слово, яке вчу, у "t" не пиши' :
+  'Если слова разных частей речи пишутся одинаково ('+(id==="es" ? "poder / el poder, mañana / la mañana" : "как испанские poder / el poder")+'), дай одну запись: "pos" — по самому частому значению, а в "t" — все значения, например: мочь; власть (сущ.). Само слово, которое учу, в "t" не пиши'];
+/* рядок про артикль: для відомих мов конкретний, для англійської не потрібен, для решти — загальний */
+function articleRule(L, uk){
+  if(L && !L.gen) return "";
+  if(L) return uk
+    ? '  "a" — ТІЛЬКИ для іменників: означений артикль однини'+(L.nom ? ' в називному відмінку' : '')+' ('+L.gen+"); якщо іменник буває лише в множині — артикль множини. Для інших слів поле не додавай\n"
+    : '  "a" — ТОЛЬКО для существительных: определённый артикль единственного числа'+(L.nom ? ' в именительном падеже' : '')+' ('+L.gen+"); если существительное бывает только во множественном числе — артикль множественного. Для других слов поле не добавляй\n";
+  return uk
+    ? '  "a" — ТІЛЬКИ для іменників і ТІЛЬКИ якщо в цій мові іменники мають артикль, що показує рід (як der/die/das у німецькій чи le/la у французькій) — означений артикль однини. Якщо артиклів нема, поле "a" не додавай узагалі\n'
+    : '  "a" — ТОЛЬКО для существительных и ТОЛЬКО если в этом языке у существительных есть артикль, показывающий род (как der/die/das в немецком или le/la во французском) — определённый артикль единственного числа. Если артиклей нет, поле "a" не добавляй вообще\n';
+}
+/* як мова записана в JSON: код для відомих мов, назва для решти */
+const langMark = name => langInfo(name) ? langId(name) : langStore(name);
+
+function songPrompt(){
+  const uk = prefs.to==="uk", L = LX[learnId()], lang = langName(prefs.from, prefs.to);
+  const eg = k => L ? " ("+L[k]+")" : "";
+  const extra = L && L[prefs.to] ? L[prefs.to].map(x=>"- "+x+"\n").join("") : "";
+  const a = L && !L.gen ? "" : '"a":"'+(L ? L.ex : "…")+'",';
+  const head = '{"lang":'+JSON.stringify(langMark(prefs.from))+',"to":"'+prefs.to+'",';
+  return uk ?
 `Ось текст пісні. Зроби з нього структуровані дані для тренажера вивчення слів. Виконай суворо за інструкцією:
+
+Мова, яку я вивчаю: ${lang}. Слова й фрази іншими мовами не бери. Якщо вся пісня написана не цією мовою, не роби JSON, а одним реченням скажи мені про це.
 
 1. Список слів (words):
 - Випиши всі унікальні значущі слова: іменники, дієслова, прикметники, прислівники, сленг
-- Пропускай: артиклі (a, an, the), прийменники (in, on, at...), займенники (I, you, he...), числівники, вигуки (oh, ah...), повтори того самого слова
-- Слово давай у базовій формі: інфінітив для дієслів (running→run), однина для іменників (roses→rose)
-- Для кожного слова:
-  "w" — базова форма слова
-  "t" — переклад українською; якщо кілька значень — через крапку з комою
+- Пропускай: артиклі${eg("art")}, прийменники${eg("prep")}, займенники${eg("pron")}, числівники, вигуки${eg("oh")}, повтори того самого слова
+- Слово давай у базовій формі: інфінітив для дієслів${eg("inf")}, однина для іменників${eg("one")}
+${extra}- Для кожного слова:
+  "w" — базова форма слова${a ? " (без артикля)" : ""}
+${articleRule(L, true)}  "t" — переклад українською; якщо кілька значень — через крапку з комою
   "c" — точний рядок з тексту, де слово зустрічається вперше (дослівно, не вигадуй)
-  "tr" — транскрипція IPA тільки для слів із неочевидною вимовою (through, choir, colonel, subtle, gauge, island, queue, ache, knight тощо). Для простих слів (run, love, feel) поле "tr" не додавай взагалі.
+  "tr" — транскрипція IPA тільки для слів із неочевидною вимовою${L ? " ("+L.hard+" тощо)" : ""}. Для простих слів${eg("easy")} поле "tr" не додавай взагалі.
 
 2. Список фраз (phrases):
 - Фразові дієслова, ідіоми, сленг і сталі вирази, значення яких не збігається з дослівним перекладом
@@ -736,34 +1419,86 @@ const PROMPT_TEXT =
   "t" — переклад або пояснення українською (якщо є цікавий контекст — коротко в дужках)
   "c" — точний рядок з тексту
 
-3. Формат: віддай результат СУВОРО одним JSON-блоком, без жодного пояснення або тексту до чи після. Перший символ — {, останній — }.
+3. Формат: віддай результат СУВОРО одним JSON-блоком, без жодного пояснення або тексту до чи після. Перший символ — {, останній — }. Поля "lang" і "to" лиши точно як у зразку.
 
 Формат JSON:
-{"title":"Назва","artist":"Виконавець","words":[{"w":"слово","t":"переклад","c":"рядок"},{"w":"слово","t":"переклад","c":"рядок","tr":"trænˈskrɪpʃən"}],"phrases":[{"p":"фраза","t":"пояснення","c":"рядок"}]}
+${head}"title":"Назва","artist":"Виконавець","words":[{"w":"слово",${a}"t":"переклад","c":"рядок"},{"w":"слово","t":"переклад","c":"рядок","tr":"trænˈskrɪpʃən"}],"phrases":[{"p":"фраза","t":"пояснення","c":"рядок"}]}
 
 Текст пісні:
+` :
+`Вот текст песни. Сделай из него структурированные данные для тренажёра изучения слов. Выполни строго по инструкции:
+
+Язык, который я изучаю: ${lang}. Слова и фразы на других языках не бери. Если вся песня написана не на этом языке, не делай JSON, а одним предложением скажи мне об этом.
+
+1. Список слов (words):
+- Выпиши все уникальные значимые слова: существительные, глаголы, прилагательные, наречия, сленг
+- Пропускай: артикли${eg("art")}, предлоги${eg("prep")}, местоимения${eg("pron")}, числительные, междометия${eg("oh")}, повторы того же слова
+- Слово давай в базовой форме: инфинитив для глаголов${eg("inf")}, единственное число для существительных${eg("one")}
+${extra}- Для каждого слова:
+  "w" — базовая форма слова${a ? " (без артикля)" : ""}
+${articleRule(L, false)}  "t" — перевод на русский; если несколько значений — через точку с запятой
+  "c" — точная строка из текста, где слово встречается впервые (дословно, не выдумывай)
+  "tr" — транскрипция IPA только для слов с неочевидным произношением${L ? " ("+L.hard+" и т. п.)" : ""}. Для простых слов${eg("easy")} поле "tr" не добавляй вообще.
+
+2. Список фраз (phrases):
+- Фразовые глаголы, идиомы, сленг и устойчивые выражения, значение которых не совпадает с дословным переводом
+- Для каждой фразы:
+  "p" — фраза как в тексте
+  "t" — перевод или объяснение на русском (если есть интересный контекст — коротко в скобках)
+  "c" — точная строка из текста
+
+3. Формат: верни результат СТРОГО одним JSON-блоком, без каких-либо пояснений или текста до или после. Первый символ — {, последний — }. Поля "lang" и "to" оставь точно как в образце.
+
+Формат JSON:
+${head}"title":"Название","artist":"Исполнитель","words":[{"w":"слово",${a}"t":"перевод","c":"строка"},{"w":"слово","t":"перевод","c":"строка","tr":"trænˈskrɪpʃən"}],"phrases":[{"p":"фраза","t":"объяснение","c":"строка"}]}
+
+Текст песни:
 `;
+}
+
+/* ---------- import: пісні ---------- */
+const JSON_ERR = "Не вдалося прочитати JSON. Перевір, що скопійовано весь блок від { до }.";
+/* JSON для іншої мови, ніж зараз обрано? (дві назви, яких не знаємо, не звіряємо: це може бути та сама мова) */
+function langMismatch(data, lang){
+  if(!data.lang || (!langInfo(data.lang) && !langInfo(lang)) || langId(data.lang)===langId(lang)) return "";
+  return T("Ці слова — мовою «{0}», а зараз обрано «{1}». Обери вище потрібну мову й натисни «Імпортувати» ще раз.", langName(data.lang), langName(lang));
+}
+/* мова перекладу, позначена на картці: беремо з JSON (промпт могли скопіювати ще до зміни налаштувань).
+   Промпти до 2.0 її не вказували — тоді впізнаємо за літерами, яких нема в іншій мові */
+function tlMark(data){
+  let to = data.to;
+  if(to!=="uk" && to!=="ru"){
+    const s = [].concat(data.words||[], data.phrases||[]).map(x=>x && x.t).join(" "), n = re => (s.match(re)||[]).length;
+    const d = n(/[іїєґ]/gi)-n(/[ыэёъ]/gi);
+    to = d>0 ? "uk" : d<0 ? "ru" : prefs.to;
+  }
+  return to==="uk" ? {} : {tl:to};
+}
 
 function importSong(jsonText){
   let data;
   try{ data = JSON.parse(jsonText.trim()); }
-  catch(e){ return {err:"Не вдалося прочитати JSON. Перевір, що скопійовано весь блок від { до }."}; }
+  catch(e){ return {err:T(JSON_ERR)}; }
   if(!data.title || (!Array.isArray(data.words) && !Array.isArray(data.phrases)))
-    return {err:"У JSON немає title або списків words/phrases."};
-  const items = [];
+    return {err:T("У JSON немає title або списків words/phrases.")};
+  const mis = langMismatch(data, prefs.from);
+  if(mis) return {err:mis};
+  const items = [], id = learnId(), tl = tlMark(data);
   let autoKnown = 0;
   for(const w of (data.words||[])){
     if(!w.w || !w.t) continue;
-    const it = {id:uid(), kind:"word", text:w.w, t:w.t, c:w.c||"", tr:w.tr||"", status:"new"};
-    if(state.known[norm(w.w)]){ it.status="know"; autoKnown++; }
+    const it = Object.assign({id:uid(), kind:"word", text:w.w, t:w.t, c:w.c||"", tr:w.tr||"", status:"new"}, tl);
+    if(w.a) it.a = String(w.a);
+    if(isKnown(id, it)){ it.status="know"; autoKnown++; }
     items.push(it);
   }
   for(const p of (data.phrases||[])){
     if(!p.p || !p.t) continue;
-    items.push({id:uid(), kind:"phrase", text:p.p, t:p.t, c:p.c||"", status:"new"});
+    items.push(Object.assign({id:uid(), kind:"phrase", text:p.p, t:p.t, c:p.c||"", status:"new"}, tl));
   }
-  if(!items.length) return {err:"Список слів порожній."};
+  if(!items.length) return {err:T("Список слів порожній.")};
   const song = {id:uid(), title:data.title, artist:data.artist||"", items, added:Date.now()};
+  if(id!=="en") song.lang = langStore(prefs.from);
   state.songs.unshift(song);
   save();
   return {song, autoKnown};
@@ -776,52 +1511,84 @@ const POS_ORDER = ["noun","verb","adj","adv","other"];
 const POS_LABELS = {noun:"Іменники", verb:"Дієслова", adj:"Прикметники", adv:"Прислівники", other:"Інше"};
 const POS_ONE = {noun:"іменник", verb:"дієслово", adj:"прикметник", adv:"прислівник"};
 const sanePos = p => POS_ORDER.includes(p) ? p : "other";
-const findDeck = (lang, level) => state.decks.find(d=>norm(d.lang)===norm(lang) && d.level===level);
+const findDeck = (lang, level) => state.decks.find(d=>colLang(d)===langId(lang) && d.level===level);
 
 function dictPromptText(lang, level, part){
-  const from = (part-1)*100+1, to = part*100;
-  const prev = part>1
-    ? "Ти вже давав слова з позицій 1–"+((part-1)*100)+" у попередніх порціях — НЕ повторюй їх.\n"
-    : "";
-  return "Сформуй порцію лексики для тренажера вивчення слів.\n\n"+
-"Мова, яку я вивчаю: "+lang+"\n"+
-"Рівень: "+level+"\n"+
-"Порція №"+part+": уяви список лексики рівня "+level+", впорядкований за частотністю вживання, і дай слова з позиції "+from+" по "+to+" (рівно 100 слів, якщо стільки лишилось у рівні).\n"+prev+
-"\n1. Список слів (words):\n"+
-"- Лише значущі слова рівня "+level+": іменники, дієслова, прикметники, прислівники\n"+
-"- Слово давай у базовій формі: інфінітив для дієслів, однина для іменників\n"+
-"- Для кожного слова:\n"+
-'  "w" — слово (без артикля)\n'+
-'  "pos" — частина мови, СТРОГО одне з: noun / verb / adj / adv / other\n'+
-'  "a" — ТІЛЬКИ для іменників і ТІЛЬКИ якщо в цій мові іменники мають артикль або граматичний рід (німецька: der/die/das, французька: le/la, іспанська: el/la тощо) — означений артикль однини в називному відмінку. Для англійської та мов без артиклів поле "a" не додавай узагалі\n'+
-'  "t" — переклад українською; якщо кілька значень — через крапку з комою\n'+
-'  "c" — коротке просте речення-приклад із цим словом (складність не вище рівня '+level+")\n"+
-'  "tr" — транскрипція IPA тільки для слів із неочевидною вимовою; для простих слів поле не додавай\n'+
-"\n2. Список фраз (phrases): 5–15 сталих виразів, ідіом або фразових дієслів рівня "+level+":\n"+
-'  "p" — вираз\n'+
-'  "t" — переклад або пояснення українською\n'+
-'  "c" — коротке речення-приклад\n'+
-"\n3. Формат: віддай результат СУВОРО одним JSON-блоком, без жодного пояснення або тексту до чи після. Перший символ — {, останній — }.\n\n"+
-'{"lang":"'+lang+'","level":"'+level+'","words":[{"w":"...","pos":"noun","a":"der","t":"...","c":"..."},{"w":"...","pos":"verb","t":"...","c":"...","tr":"..."}],"phrases":[{"p":"...","t":"...","c":"..."}]}';
+  const from = (part-1)*100+1, to = part*100, uk = prefs.to==="uk", L = LX[langId(lang)], name = langName(lang, prefs.to);
+  const extra = ((L && L[prefs.to]) || []).concat(sameRule(langId(lang), uk)).map(x=>"- "+x+"\n").join("");
+  const a = L && !L.gen ? "" : '"a":"'+(L ? L.ex : "…")+'",';
+  const sample = '{"lang":'+JSON.stringify(langMark(lang))+',"to":"'+prefs.to+'","level":"'+level+'","words":[{"w":"...","pos":"noun",'+a+'"t":"...","c":"..."},{"w":"...","pos":"verb","t":"...","c":"...","tr":"..."}],"phrases":[{"p":"...","t":"...","c":"..."}]}';
+  return uk ?
+`Сформуй порцію лексики для тренажера вивчення слів.
+
+Мова, яку я вивчаю: ${name}
+Рівень: ${level}
+Порція №${part}: уяви список лексики рівня ${level}, впорядкований за частотністю вживання, і дай слова з позиції ${from} по ${to} (рівно 100 слів, якщо стільки лишилось у рівні).
+${part>1 ? "Ти вже давав слова з позицій 1–"+(from-1)+" у попередніх порціях — НЕ повторюй їх.\n" : ""}
+1. Список слів (words):
+- Лише значущі слова рівня ${level}: іменники, дієслова, прикметники, прислівники
+- Слово давай у базовій формі: інфінітив для дієслів, однина для іменників
+${extra}- Для кожного слова:
+  "w" — слово (без артикля)
+  "pos" — частина мови, СТРОГО одне з: noun / verb / adj / adv / other
+${articleRule(L, true)}  "t" — переклад українською; якщо кілька значень — через крапку з комою
+  "c" — коротке просте речення-приклад із цим словом (складність не вище рівня ${level})
+  "tr" — транскрипція IPA тільки для слів із неочевидною вимовою; для простих слів поле не додавай
+
+2. Список фраз (phrases): 5–15 сталих виразів, ідіом або фразових дієслів рівня ${level}:
+  "p" — вираз
+  "t" — переклад або пояснення українською
+  "c" — коротке речення-приклад
+
+3. Формат: віддай результат СУВОРО одним JSON-блоком, без жодного пояснення або тексту до чи після. Перший символ — {, останній — }. Поля "lang", "to" і "level" лиши точно як у зразку.
+
+${sample}` :
+`Сформируй порцию лексики для тренажёра изучения слов.
+
+Язык, который я изучаю: ${name}
+Уровень: ${level}
+Порция №${part}: представь список лексики уровня ${level}, упорядоченный по частоте употребления, и дай слова с позиции ${from} по ${to} (ровно 100 слов, если столько осталось в уровне).
+${part>1 ? "Ты уже давал слова с позиций 1–"+(from-1)+" в предыдущих порциях — НЕ повторяй их.\n" : ""}
+1. Список слов (words):
+- Только значимые слова уровня ${level}: существительные, глаголы, прилагательные, наречия
+- Слово давай в базовой форме: инфинитив для глаголов, единственное число для существительных
+${extra}- Для каждого слова:
+  "w" — слово (без артикля)
+  "pos" — часть речи, СТРОГО одно из: noun / verb / adj / adv / other
+${articleRule(L, false)}  "t" — перевод на русский; если несколько значений — через точку с запятой
+  "c" — короткое простое предложение-пример с этим словом (сложность не выше уровня ${level})
+  "tr" — транскрипция IPA только для слов с неочевидным произношением; для простых слов поле не добавляй
+
+2. Список фраз (phrases): 5–15 устойчивых выражений, идиом или фразовых глаголов уровня ${level}:
+  "p" — выражение
+  "t" — перевод или объяснение на русском
+  "c" — короткое предложение-пример
+
+3. Формат: верни результат СТРОГО одним JSON-блоком, без каких-либо пояснений или текста до или после. Первый символ — {, последний — }. Поля "lang", "to" и "level" оставь точно как в образце.
+
+${sample}`;
 }
 
 function importDeck(lang, level, jsonText){
   let data;
   try{ data = JSON.parse(jsonText.trim()); }
-  catch(e){ return {err:"Не вдалося прочитати JSON. Перевір, що скопійовано весь блок від { до }."}; }
+  catch(e){ return {err:T(JSON_ERR)}; }
   if(!Array.isArray(data.words) && !Array.isArray(data.phrases))
-    return {err:"У JSON немає списків words/phrases."};
+    return {err:T("У JSON немає списків words/phrases.")};
+  const mis = langMismatch(data, lang);
+  if(mis) return {err:mis};
+  const id = langId(lang), tl = tlMark(data);
   let deck = findDeck(lang, level);
   const fresh = !deck;
-  if(fresh) deck = {id:uid(), deck:true, lang, level, items:[], parts:0, added:Date.now()};
-  const lc = deckLangCode(lang);
-  const have = new Map(deck.items.map(i=>[i.kind+"|"+norm(i.text), i]));
+  if(fresh) deck = {id:uid(), deck:true, lang:langStore(lang), level, items:[], parts:0, added:Date.now()};
+  const lc = voiceOf(lang);
+  const have = new Map(deck.items.map(i=>[cardKey(id, i), i]));
   /* картки з ІНШИХ блоків цієї ж мови — слова не дублюються між рівнями */
   const other = new Map();
   for(const d of state.decks){
-    if(d===deck || norm(d.lang)!==norm(lang)) continue;
+    if(d===deck || colLang(d)!==id) continue;
     for(const i of d.items){
-      const k = i.kind+"|"+norm(i.text);
+      const k = cardKey(id, i);
       if(!other.has(k)) other.set(k, i);
     }
   }
@@ -829,8 +1596,12 @@ function importDeck(lang, level, jsonText){
   const enrich = (x, w) => {
     let ch = false;
     const p = sanePos(w.pos);
-    if(w.pos && p!=="other" && (!x.pos || x.pos==="other")){ x.pos = p; ch = true; }
-    if(w.a && !x.a){ x.a = String(w.a); ch = true; }
+    /* в іспанській чи французькій так само може писатися інше слово: personne «ніхто» і la personne «людина».
+       Частину мови й артикль дописуємо, лише якщо це те саме: збігається частина мови або хоч одне зі значень */
+    const vals = t => norm(t).split(/[;,()]/).map(v=>v.trim()).filter(Boolean), was = vals(x.t);
+    const same = id==="en" || (w.pos && x.pos===p) || vals(w.t).some(v=>was.includes(v));
+    if(same && w.pos && p!=="other" && (!x.pos || x.pos==="other")){ x.pos = p; ch = true; }
+    if(same && w.a && !x.a && (x.pos==="noun" || x.pos==="other" || !x.pos)){ x.a = String(w.a); ch = true; }
     if(w.tr && !x.tr){ x.tr = w.tr; ch = true; }
     if(w.c && !x.c){ x.c = w.c; ch = true; }
     return ch;
@@ -838,14 +1609,14 @@ function importDeck(lang, level, jsonText){
   let added=0, dup=0, dupOther=0, upd=0, autoKnown=0;
   for(const w of (data.words||[])){
     if(!w.w || !w.t) continue;
-    const k = "word|"+norm(w.w);
+    const k = cardKey(id, {kind:"word", text:w.w});
     const ex = have.get(k);
     if(ex){ dup++; if(enrich(ex, w)) upd++; continue; }
     const ox = other.get(k);
     if(ox){ dupOther++; if(enrich(ox, w)) upd++; continue; }
-    const it = {id:uid(), kind:"word", text:w.w, t:w.t, c:w.c||"", tr:w.tr||"", status:"new", lc, pos:sanePos(w.pos)};
+    const it = Object.assign({id:uid(), kind:"word", text:w.w, t:w.t, c:w.c||"", tr:w.tr||"", status:"new", lc, pos:sanePos(w.pos)}, tl);
     if(w.a) it.a = String(w.a);
-    if(state.known[norm(w.w)]){ it.status="know"; autoKnown++; }
+    if(isKnown(id, it)){ it.status="know"; autoKnown++; }
     deck.items.push(it); have.set(k, it); added++;
   }
   for(const p of (data.phrases||[])){
@@ -853,40 +1624,72 @@ function importDeck(lang, level, jsonText){
     const k = "phrase|"+norm(p.p);
     if(have.has(k)){ dup++; continue; }
     if(other.has(k)){ dupOther++; continue; }
-    const it = {id:uid(), kind:"phrase", text:p.p, t:p.t, c:p.c||"", status:"new", lc};
+    const it = Object.assign({id:uid(), kind:"phrase", text:p.p, t:p.t, c:p.c||"", status:"new", lc}, tl);
     deck.items.push(it); have.set(k, it);
     added++;
   }
   if(fresh && !added)
-    return {err: dupOther ? "Усі слова цієї порції вже є в інших блоках мови «"+lang+"» — новий блок не створено." : "Список слів порожній."};
+    return {err: dupOther ? T("Усі слова цієї порції вже є в інших блоках мови «{0}» — новий блок не створено.", langName(lang)) : T("Список слів порожній.")};
   if(!added && !upd)
-    return {err:"Нових слів нема: "+dup+" вже в цьому блоці"+(dupOther? ", ще "+dupOther+" — в інших блоках цієї мови" : "")+". Скопіюй промпт ще раз — він попросить наступну порцію (№"+((deck.parts||0)+1)+")."};
+    return {err: T("Нових слів нема: {0} вже в цьому блоці", dup)+(dupOther ? T(", ще {0} — в інших блоках цієї мови", dupOther) : "")+
+      T(". Скопіюй промпт ще раз — він попросить наступну порцію (№{0}).", (deck.parts||0)+1)};
   if(fresh) state.decks.push(deck);
-  if(added) deck.parts = (deck.parts||0)+1;
+  if(added){ deck.parts = (deck.parts||0)+1; deck.m = stamp(); }
   save();
   return {deck, added, dup, dupOther, upd, autoKnown};
 }
 
-/* ---------- demo song (вигаданий текст, не реальна пісня) ---------- */
+/* ---------- demo song (вигаданий текст, не реальна пісня) ----------
+   слово: [слово, артикль, українською, російською, рядок]; вираз: [вираз, українською, російською, рядок] */
 const DEMO = {
-  title:"Demo Song", artist:"для проби",
-  words:[
-    {w:"river",t:"річка",c:"Down by the river we sang all night"},
-    {w:"bright",t:"яскравий",c:"Under a bright and endless sky"},
-    {w:"endless",t:"нескінченний",c:"Under a bright and endless sky"},
-    {w:"whisper",t:"шепотіти; шепіт",c:"You whisper my name into the wind"},
-    {w:"wind",t:"вітер",c:"You whisper my name into the wind"},
-    {w:"promise",t:"обіцянка; обіцяти",c:"A promise made when we were young"},
-    {w:"young",t:"молодий",c:"A promise made when we were young"},
-    {w:"shadow",t:"тінь",c:"Shadows fall but we keep on"},
-    {w:"burn",t:"горіти; палити",c:"Let the old fires burn again"},
-    {w:"road",t:"дорога",c:"This long road will lead us home"}
-  ],
+  en:{words:[
+    ["river","","річка","река","Down by the river we sang all night"],
+    ["bright","","яскравий","яркий","Under a bright and endless sky"],
+    ["endless","","нескінченний","бесконечный","Under a bright and endless sky"],
+    ["whisper","","шепотіти; шепіт","шептать; шёпот","You whisper my name into the wind"],
+    ["wind","","вітер","ветер","You whisper my name into the wind"],
+    ["promise","","обіцянка; обіцяти","обещание; обещать","A promise made when we were young"],
+    ["young","","молодий","молодой","A promise made when we were young"],
+    ["shadow","","тінь","тень","Shadows fall but we keep on"],
+    ["burn","","горіти; палити","гореть; жечь","Let the old fires burn again"],
+    ["road","","дорога","дорога","This long road will lead us home"]],
   phrases:[
-    {p:"keep on",t:"продовжувати, не зупинятися",c:"Shadows fall but we keep on"},
-    {p:"lead home",t:"привести додому (повернути до рідного)",c:"This long road will lead us home"}
-  ]
+    ["keep on","продовжувати, не зупинятися","продолжать, не останавливаться","Shadows fall but we keep on"],
+    ["lead home","привести додому (повернути до рідного)","привести домой (вернуть к родному)","This long road will lead us home"]]},
+  de:{words:[
+    ["Fluss","der","річка","река","Am Fluss sangen wir die ganze Nacht"],
+    ["hell","","яскравий, світлий","яркий, светлый","Unter einem hellen, endlosen Himmel"],
+    ["endlos","","нескінченний","бесконечный","Unter einem hellen, endlosen Himmel"],
+    ["flüstern","","шепотіти","шептать","Du flüsterst meinen Namen in den Wind"],
+    ["Wind","der","вітер","ветер","Du flüsterst meinen Namen in den Wind"],
+    ["Versprechen","das","обіцянка","обещание","Ein Versprechen, als wir jung waren"],
+    ["jung","","молодий","молодой","Ein Versprechen, als wir jung waren"],
+    ["Schatten","der","тінь","тень","Schatten fallen, doch wir geben nicht auf"],
+    ["brennen","","горіти","гореть","Lass die alten Feuer wieder brennen"],
+    ["Straße","die","дорога, вулиця","дорога, улица","Diese lange Straße führt uns nach Hause"]],
+  phrases:[
+    ["nicht aufgeben","не здаватися","не сдаваться","Schatten fallen, doch wir geben nicht auf"],
+    ["nach Hause führen","привести додому (повернути до рідного)","привести домой (вернуть к родному)","Diese lange Straße führt uns nach Hause"]]},
+  es:{words:[
+    ["río","el","річка","река","Junto al río cantamos toda la noche"],
+    ["brillante","","яскравий, блискучий","яркий, блестящий","Bajo un cielo brillante y sin fin"],
+    ["cielo","el","небо","небо","Bajo un cielo brillante y sin fin"],
+    ["susurrar","","шепотіти","шептать","Susurras mi nombre al viento"],
+    ["viento","el","вітер","ветер","Susurras mi nombre al viento"],
+    ["promesa","la","обіцянка","обещание","Una promesa de cuando éramos jóvenes"],
+    ["joven","","молодий","молодой","Una promesa de cuando éramos jóvenes"],
+    ["sombra","la","тінь","тень","Caen las sombras, pero seguimos adelante"],
+    ["arder","","горіти, палати","гореть, пылать","Deja que el viejo fuego vuelva a arder"],
+    ["camino","el","дорога, шлях","дорога, путь","Este largo camino nos llevará a casa"]],
+  phrases:[
+    ["seguir adelante","продовжувати, не зупинятися","продолжать, не останавливаться","Caen las sombras, pero seguimos adelante"],
+    ["llevar a casa","привести додому (повернути до рідного)","привести домой (вернуть к родному)","Este largo camino nos llevará a casa"]]}
 };
+function demoJson(){
+  const d = DEMO[learnId()], ru = prefs.to==="ru" ? 1 : 0;
+  return JSON.stringify({ lang:learnId(), to:prefs.to, title:"Demo Song", artist:T("для проби"),
+    words: d.words.map(w=>({w:w[0], a:w[1], t:w[2+ru], c:w[4]})), phrases: d.phrases.map(p=>({p:p[0], t:p[1+ru], c:p[3]})) });
+}
 
 /* ---------- rendering ---------- */
 const app = document.getElementById("app");
@@ -906,67 +1709,63 @@ function render(){
 
 function rLibrary(){
   if(!view.home) view.home = "songs";
-  let html = "<div class='topbar'><h1>Пісенний тренажер</h1>"+
-    "<div class='topbtns'><button class='btn small ghost' aria-label='Статистика' onclick=\"go('stats')\">📊<span class='lbl'>Статистика</span></button>"+
-    "<button class='btn small ghost' aria-label='Налаштування' title='Налаштування' onclick=\"go('settings')\">⚙️</button></div></div>";
-  if(!storageOk) html += "<div class='notice'>Сховище недоступне — дані живуть лише до закриття сторінки.</div>";
+  let html = "<div class='topbar'><h1>"+T("Пісенний тренажер")+"</h1>"+
+    "<div class='topbtns'><button class='btn small ghost' aria-label='"+T("Статистика")+"' onclick=\"go('stats')\">📊<span class='lbl'>"+T("Статистика")+"</span></button>"+
+    "<button class='btn small ghost' aria-label='"+T("Налаштування")+"' title='"+T("Налаштування")+"' onclick=\"go('settings')\">⚙️</button></div></div>";
+  if(!storageOk) html += "<div class='notice'>"+T("Сховище недоступне — дані живуть лише до закриття сторінки.")+"</div>";
   if(syncOn() && !syncLinked()) html += "<div class='notice' style='cursor:pointer' onclick=\"go('settings')\">☁️ "+
-    (pendingLink ? "Синхронізація чекає на твій вибір — відкрий ⚙️ Налаштування." : "Синхронізація не підключена — перевір у ⚙️ Налаштуваннях.")+"</div>";
+    (pendingLink ? T("Синхронізація чекає на твій вибір — відкрий ⚙️ Налаштування.") : T("Синхронізація не підключена — перевір у ⚙️ Налаштуваннях."))+"</div>";
+  html += langLine();
   const today = state.daily[dayKey()]||0;
   const stk = streakDays();
   if(today>0 || stk>0)
-    html += "<div class='sub' style='margin:-8px 0 10px'>🔥 Серія: "+stk+" дн. · сьогодні: "+today+" карток</div>";
-  html += "<input id='searchin' class='field' placeholder='🔎 Пошук слова у всіх списках…' oninput='doSearch()'>"+
+    html += "<div class='sub' style='margin:-8px 0 10px'>"+T("🔥 Серія: {0} дн. · сьогодні: {1} карток", stk, today)+"</div>";
+  html += "<input id='searchin' class='field' placeholder='"+T("🔎 Пошук слова у всіх списках…")+"' oninput='doSearch()'>"+
     "<div id='search-res'></div>";
   html += "<div id='libmain'>";
   html += "<div class='tabs' style='margin-top:6px'>"+
-    "<div class='tab "+(view.home==="songs"?"active":"")+"' onclick=\"go('library',{home:'songs'})\">🎵 Пісні</div>"+
-    "<div class='tab "+(view.home==="dict"?"active":"")+"' onclick=\"go('library',{home:'dict'})\">📚 Словник</div></div>";
+    "<div class='tab "+(view.home==="songs"?"active":"")+"' onclick=\"go('library',{home:'songs'})\">"+T("🎵 Пісні")+"</div>"+
+    "<div class='tab "+(view.home==="dict"?"active":"")+"' onclick=\"go('library',{home:'dict'})\">"+T("📚 Словник")+"</div></div>";
   /* кнопки «вчити/тест» діють лише в межах свого блока: пісні окремо, словник окремо */
   const scope = scopeCols(view.home);
   const scLearn = scope.reduce((n,s)=>n+counts(s).dont+counts(s).unsure,0);
   const scPool = scope.reduce((n,s)=>n+s.items.filter(i=>i.status!=="new").length,0);
-  if(view.home==="songs") html += "<button class='btn primary block' onclick=\"go('import')\">+ Додати пісню</button>";
-  else html += "<button class='btn primary block' onclick=\"go('dictimport')\">+ Додати слова</button>";
+  if(view.home==="songs") html += "<button class='btn primary block' onclick=\"go('import')\">"+T("+ Додати пісню")+"</button>";
+  else html += "<button class='btn primary block' onclick=\"go('dictimport')\">"+T("+ Додати слова")+"</button>";
   if(scLearn>0 || scPool>0){
-    const nm = view.home==="dict" ? ["Вчити весь словник","Тест по словнику"] : ["Вчити всі пісні","Тест по піснях"];
+    const nm = view.home==="dict" ? [T("Вчити весь словник"),T("Тест по словнику")] : [T("Вчити всі пісні"),T("Тест по піснях")];
     html += "<div class='row' style='margin-top:10px'>";
     if(scLearn>0) html += "<button class='btn yellow' onclick=\"startGlobalStudy('"+view.home+"')\">"+nm[0]+" ("+scLearn+")</button>";
     if(scPool>0) html += "<button class='btn' onclick=\"startGlobalTest('"+view.home+"')\">"+nm[1]+" ("+scPool+")</button>";
     html += "</div>";
   }
   if(view.home==="songs"){
-    if(!state.songs.length){
-      html += "<div class='card center' style='margin-top:14px'>"+
-        "<p class='sub'>Поки що порожньо. Додай першу пісню або спробуй демо.</p>"+
-        "<button class='btn block' onclick='loadDemo()'>Спробувати демо-пісню</button></div>";
+    if(!scope.length){
+      html += "<div class='card center' style='margin-top:14px'>"+otherLangsNote()+
+        "<p class='sub'>"+(DEMO[learnId()] ? T("Поки що порожньо. Додай першу пісню або спробуй демо.") : T("Поки що порожньо. Додай першу пісню."))+"</p>"+
+        (DEMO[learnId()] ? "<button class='btn block' onclick='loadDemo()'>"+T("Спробувати демо-пісню")+"</button>" : "")+"</div>";
     }
     html += "<div style='margin-top:14px'>";
-    for(const s of state.songs){
+    for(const s of scope){
       html += colCard(s, esc(s.title), s.artist?esc(s.artist):"");
     }
     html += "</div>";
   } else {
-    if(!state.decks.length){
-      html += "<div class='card center' style='margin-top:14px'>"+
-        "<p class='sub'>Тут будуть великі блоки слів за рівнями мови (A1–C2). "+
-        "Натисни «+ Додати слова», обери мову й рівень — промпт для Claude збереться автоматично, "+
-        "а слова можна доливати порціями по 100.</p></div>";
+    if(!scope.length){
+      html += "<div class='card center' style='margin-top:14px'>"+otherLangsNote()+
+        "<p class='sub'>"+T("Тут будуть великі блоки слів за рівнями мови (A1–C2). Натисни «+ Додати слова», обери мову й рівень — промпт для Claude збереться автоматично, а слова можна доливати порціями по 100.")+"</p></div>";
     }
-    const lvlOrder = {A1:0,A2:1,B1:2,B2:3,C1:4,C2:5};
-    const langs = [...new Set(state.decks.map(d=>d.lang))];
-    for(const lg of langs){
-      html += "<h2>"+esc(lg)+"</h2>";
-      const decks = state.decks.filter(d=>d.lang===lg)
-        .sort((a,b)=>(lvlOrder[a.level]??9)-(lvlOrder[b.level]??9));
+    if(scope.length){
+      html += "<h2>"+esc(langName(prefs.from))+"</h2>";
+      const decks = scope.slice().sort((a,b)=>(LVL_ORDER[a.level]??9)-(LVL_ORDER[b.level]??9));
       for(const d of decks){
         const w = d.items.filter(i=>i.kind==="word").length;
         const p = d.items.filter(i=>i.kind==="phrase").length;
-        html += colCard(d, esc(d.level), w+" слів"+(p?" · "+p+" фраз":""));
+        html += colCard(d, esc(d.level), T("{0} слів", w)+(p ? " · "+T("{0} фраз", p) : ""));
       }
     }
   }
-  html += "</div><div class='footer-note'>Пісні і словник — окремі блоки, але слово, вивчене в одному, зараховується і в іншому. · v1.9</div>";
+  html += "</div><div class='footer-note'>"+T("Пісні і словник — окремі блоки, але слово, вивчене в одному, зараховується і в іншому.")+" · v2.0</div>";
   app.innerHTML = html;
 }
 function colCard(s, title, sub){
@@ -981,10 +1780,10 @@ function colCard(s, title, sub){
       "<i class='r' style='width:"+pct(c.dont)+"%'></i>"+
       "<i class='n' style='width:"+pct(c.neu)+"%'></i></div>"+
     "<div class='chips'>"+
-      "<span class='chip g'>знаю "+c.know+"</span>"+
-      "<span class='chip y'>сумніваюся "+c.unsure+"</span>"+
-      "<span class='chip r'>не знаю "+c.dont+"</span>"+
-      (c.neu?"<span class='chip'>нові "+c.neu+"</span>":"")+
+      "<span class='chip g'>"+T("знаю")+" "+c.know+"</span>"+
+      "<span class='chip y'>"+T("сумніваюся")+" "+c.unsure+"</span>"+
+      "<span class='chip r'>"+T("не знаю")+" "+c.dont+"</span>"+
+      (c.neu?"<span class='chip'>"+T("нові")+" "+c.neu+"</span>":"")+
     "</div></div>";
 }
 function doSearch(){
@@ -996,7 +1795,7 @@ function doSearch(){
   if(!q){ res.innerHTML=""; if(main) main.style.display=""; return; }
   if(main) main.style.display = "none";
   const out = [];
-  for(const col of allCols()){
+  for(const col of curCols(allCols())){
     for(const it of col.items){
       if(norm(it.text).includes(q) || norm(it.t).includes(q)){
         out.push({col, it});
@@ -1005,41 +1804,45 @@ function doSearch(){
     }
     if(out.length>=30) break;
   }
-  if(!out.length){ res.innerHTML = "<div class='card'><p class='sub center'>Нічого не знайдено.</p></div>"; return; }
+  if(!out.length){ res.innerHTML = "<div class='card'><p class='sub center'>"+T("Нічого не знайдено.")+"</p></div>"; return; }
   let html = "<div class='card'>";
   for(const r of out){
     const d = r.it.status==="know"?"g":r.it.status==="unsure"?"y":r.it.status==="dont"?"r":"n";
-    const src = r.col.deck ? r.col.level+" · "+r.col.lang : r.col.title;
+    const src = r.col.deck ? r.col.level+" · "+langName(r.col.lang) : r.col.title;
     html += "<div class='list-item' style='cursor:pointer' onclick=\"go('song',{songId:'"+r.col.id+"',tab:'"+r.it.kind+"'})\">"+
       "<span class='dot "+d+"'></span>"+
       "<div class='li-main'><div class='li-w'>"+wordDisp(r.it)+"</div>"+
       "<div class='li-t'>"+esc(r.it.t)+" · "+esc(src)+"</div></div></div>";
   }
-  html += (out.length>=30?"<p class='sub center'>Показано перші 30 збігів.</p>":"")+"</div>";
+  html += (out.length>=30?"<p class='sub center'>"+T("Показано перші 30 збігів.")+"</p>":"")+"</div>";
   res.innerHTML = html;
 }
 
 function loadDemo(){
-  const r = importSong(JSON.stringify(DEMO));
+  const r = importSong(demoJson());
   if(r.song) go("song",{songId:r.song.id, tab:"word"});
 }
 
 function rImport(){
+  view.otherLang = false;
   app.innerHTML =
-    "<div class='topbar'><h1>Нова пісня</h1>"+
-    "<button class='btn small ghost' onclick=\"go('library',{home:'songs'})\">← Назад</button></div>"+
-    "<p class='sub'>1. Скопіюй промпт і встав його в чат із Claude разом із текстом пісні.<br>"+
-    "2. Отриманий JSON встав сюди і натисни «Імпортувати».</p>"+
-    "<button class='btn block' onclick='copyPrompt(this)'>Скопіювати промпт для чату</button>"+
-    "<h2>JSON від Claude</h2>"+
+    "<div class='topbar'><h1>"+T("Нова пісня")+"</h1>"+
+    "<button class='btn small ghost' onclick=\"go('library',{home:'songs'})\">"+T("← Назад")+"</button></div>"+
+    "<h2 style='margin-top:0'>"+T("Мова пісні")+"</h2><div id='learn-box'>"+learnBox()+"</div>"+
+    toNote()+
+    "<p class='sub'>"+T("1. Скопіюй промпт і встав його в чат із Claude разом із текстом пісні.")+"<br>"+
+    T("2. Отриманий JSON встав сюди і натисни «Імпортувати».")+"</p>"+
+    "<button class='btn block' onclick='copyPrompt(this)'>"+T("Скопіювати промпт для чату")+"</button>"+
+    "<h2>"+T("JSON від Claude")+"</h2>"+
     "<textarea id='jsonin' placeholder='{\"title\":\"...\",\"words\":[...]}'></textarea>"+
     "<div id='imp-err' class='notice'></div>"+
-    "<button class='btn primary block' onclick='doImport()'>Імпортувати</button>";
+    "<button class='btn primary block' onclick='doImport()'>"+T("Імпортувати")+"</button>";
 }
+const toNote = () => "<p class='sub' style='margin:8px 0 14px'>"+T("Переклад: {0}. Змінити можна в ⚙️ Налаштуваннях.", langName(prefs.to).toLowerCase())+"</p>";
 function copyPrompt(btn){
-  navigator.clipboard.writeText(PROMPT_TEXT).then(()=>{
-    btn.textContent = "Скопійовано ✓";
-    setTimeout(()=>btn.textContent="Скопіювати промпт для чату", 1500);
+  navigator.clipboard.writeText(songPrompt()).then(()=>{
+    btn.textContent = T("Скопійовано ✓");
+    setTimeout(()=>btn.textContent=T("Скопіювати промпт для чату"), 1500);
   });
 }
 function doImport(){
@@ -1047,39 +1850,35 @@ function doImport(){
   if(r.err){ document.getElementById("imp-err").textContent = r.err; return; }
   syncPushNow();
   let msg = "";
-  if(r.autoKnown) msg = r.autoKnown+" слів уже у твоєму словнику — позначені як «знаю» автоматично.";
+  if(r.autoKnown) msg = T("{0} слів уже у твоєму словнику — позначені як «знаю» автоматично.", r.autoKnown);
   go("song",{songId:r.song.id, tab:"word", flash:msg});
 }
 
 /* ---------- екран додавання слів у словник ---------- */
 function rDictImport(){
-  const langs = [...new Set(state.decks.map(d=>d.lang))];
-  const curLang = view.dictLang || langs[0] || "Англійська";
   const curLevel = view.dictLevel || "A1";
+  view.otherLang = false;
   let html =
-    "<div class='topbar'><h1>Додати слова</h1>"+
-    "<button class='btn small ghost' onclick=\"go('library',{home:'dict'})\">← Назад</button></div>"+
-    "<p class='sub'>Обери мову і рівень — промпт для Claude збереться автоматично. "+
-    "Слова доливаються порціями по 100: наступна порція продовжує список, дублікати відсіюються самі.</p>"+
-    "<h2>Мова</h2>"+
-    "<input id='dict-lang' class='field' list='langlist' placeholder='Англійська' value='"+esc(curLang)+"' oninput='updateDictHint()'>"+
-    "<datalist id='langlist'>"+langs.map(l=>"<option value='"+esc(l)+"'>").join("")+"</datalist>"+
-    "<h2>Рівень</h2><div class='row' id='lvlrow'>"+
+    "<div class='topbar'><h1>"+T("Додати слова")+"</h1>"+
+    "<button class='btn small ghost' onclick=\"go('library',{home:'dict'})\">"+T("← Назад")+"</button></div>"+
+    "<p class='sub'>"+T("Обери мову і рівень — промпт для Claude збереться автоматично. Слова доливаються порціями по 100: наступна порція продовжує список, дублікати відсіюються самі.")+"</p>"+
+    "<h2>"+T("Мова")+"</h2><div id='learn-box'>"+learnBox()+"</div>"+
+    toNote()+
+    "<h2>"+T("Рівень")+"</h2><div class='row' id='lvlrow'>"+
     LEVELS.map(l=>"<button class='btn small lvl "+(l===curLevel?"primary":"")+"' onclick=\"pickLevel('"+l+"')\">"+l+"</button>").join("")+
     "</div>"+
     "<div id='dict-hint' class='sub' style='margin-top:10px'></div>"+
-    "<button class='btn block' style='margin-top:10px' onclick='copyDictPrompt(this)'>Скопіювати промпт для чату</button>"+
-    "<h2>JSON від Claude</h2>"+
+    "<button class='btn block' style='margin-top:10px' onclick='copyDictPrompt(this)'>"+T("Скопіювати промпт для чату")+"</button>"+
+    "<h2>"+T("JSON від Claude")+"</h2>"+
     "<textarea id='dict-json' placeholder='{\"lang\":\"...\",\"level\":\"A1\",\"words\":[...]}'></textarea>"+
     "<div id='dict-err' class='notice'></div>"+
-    "<button class='btn primary block' onclick='doDictImport()'>Імпортувати</button>";
+    "<button class='btn primary block' onclick='doDictImport()'>"+T("Імпортувати")+"</button>";
   app.innerHTML = html;
   view.dictLevel = curLevel;
   updateDictHint();
 }
 function dictSel(){
-  const el = document.getElementById("dict-lang");
-  return { lang:(el && el.value.trim()) || "Англійська", level: view.dictLevel || "A1" };
+  return { lang: prefs.from, level: view.dictLevel || "A1" };
 }
 function pickLevel(l){
   view.dictLevel = l;
@@ -1090,19 +1889,18 @@ function updateDictHint(){
   const el = document.getElementById("dict-hint");
   if(!el) return;
   const {lang, level} = dictSel();
-  view.dictLang = lang;
   const d = findDeck(lang, level);
-  el.textContent = d
-    ? level+" · "+lang+": у блоці вже "+d.items.length+" карток, це буде порція №"+((d.parts||0)+1)
-    : level+" · "+lang+": буде створено новий блок, порція №1";
+  el.textContent = level+" · "+langName(lang)+": "+(d
+    ? T("у блоці вже {0} карток, це буде порція №{1}", d.items.length, (d.parts||0)+1)
+    : T("буде створено новий блок, порція №1"));
 }
 function copyDictPrompt(btn){
   const {lang, level} = dictSel();
   const d = findDeck(lang, level);
   const part = d ? (d.parts||0)+1 : 1;
   navigator.clipboard.writeText(dictPromptText(lang, level, part)).then(()=>{
-    btn.textContent = "Скопійовано ✓ (порція №"+part+")";
-    setTimeout(()=>btn.textContent="Скопіювати промпт для чату", 2000);
+    btn.textContent = T("Скопійовано ✓ (порція №{0})", part);
+    setTimeout(()=>btn.textContent=T("Скопіювати промпт для чату"), 2000);
   });
 }
 function doDictImport(){
@@ -1110,17 +1908,18 @@ function doDictImport(){
   const r = importDeck(lang, level, document.getElementById("dict-json").value);
   if(r.err){ document.getElementById("dict-err").textContent = r.err; return; }
   syncPushNow();
-  let msg = "Додано нових карток: "+r.added;
-  if(r.dupOther) msg += " · вже були в інших блоках цієї мови: "+r.dupOther;
-  if(r.dup) msg += " · дублікатів у цьому блоці: "+r.dup;
-  if(r.upd) msg += " · оновлено даних наявних карток: "+r.upd;
-  if(r.autoKnown) msg += " · уже вивчених (позначені «знаю»): "+r.autoKnown;
+  let msg = T("Додано нових карток: {0}", r.added);
+  if(r.dupOther) msg += " · "+T("вже були в інших блоках цієї мови: {0}", r.dupOther);
+  if(r.dup) msg += " · "+T("дублікатів у цьому блоці: {0}", r.dup);
+  if(r.upd) msg += " · "+T("оновлено даних наявних карток: {0}", r.upd);
+  if(r.autoKnown) msg += " · "+T("уже вивчених (позначені «знаю»): {0}", r.autoKnown);
   go("song",{songId:r.deck.id, tab:"word", flash:msg, home:"dict"});
 }
 function addMoreWords(){
   const s = songById(view.songId);
   if(!s || !s.deck) return;
-  go("dictimport",{dictLang:s.lang, dictLevel:s.level});
+  if(colLang(s)!==learnId()) pickLearn(s.lang);
+  go("dictimport",{dictLevel:s.level});
 }
 
 function itemRow(it){
@@ -1143,10 +1942,10 @@ function grpCard(g){
   let html = "<div class='card'>"+
     "<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px'>"+
     "<b>"+g.label+" ("+g.items.length+")</b><div style='display:flex;gap:6px;flex-wrap:wrap'>"+
-    (neu?"<button class='btn small primary' onclick=\"startStudy('sort','"+g.key+"')\">Сортувати "+neu+"</button>":"")+
-    (learn?"<button class='btn small yellow' onclick=\"startStudy('learn','"+g.key+"')\">Вчити "+learn+"</button>":"")+
-    (tested?"<button class='btn small' onclick=\"startTest('"+g.key+"')\">Тест "+tested+"</button>":"")+
-    ((!neu && !learn && g.items.length)?"<span class='chip g'>вивчено ✓</span>":"")+
+    (neu?"<button class='btn small primary' onclick=\"startStudy('sort','"+g.key+"')\">"+T("Сортувати")+" "+neu+"</button>":"")+
+    (learn?"<button class='btn small yellow' onclick=\"startStudy('learn','"+g.key+"')\">"+T("Вчити")+" "+learn+"</button>":"")+
+    (tested?"<button class='btn small' onclick=\"startTest('"+g.key+"')\">"+T("Тест")+" "+tested+"</button>":"")+
+    ((!neu && !learn && g.items.length)?"<span class='chip g'>"+T("вивчено ✓")+"</span>":"")+
     "</div></div>";
   for(const it of sortByStatus(g.items)) html += itemRow(it);
   html += "</div>";
@@ -1160,27 +1959,27 @@ function rSong(){
   const c = counts(s);
   let html =
     "<div class='topbar'><div><h1>"+esc(isDeck?s.level:s.title)+"</h1>"+
-    (isDeck?"<div class='sub'>"+esc(s.lang)+"</div>":(s.artist?"<div class='sub'>"+esc(s.artist)+"</div>":""))+"</div>"+
-    "<button class='btn small ghost' onclick=\"go('library',{home:'"+home+"'})\">← Назад</button></div>";
+    (isDeck?"<div class='sub'>"+esc(langName(s.lang))+"</div>":(s.artist?"<div class='sub'>"+esc(s.artist)+"</div>":""))+"</div>"+
+    "<button class='btn small ghost' onclick=\"go('library',{home:'"+home+"'})\">"+T("← Назад")+"</button></div>";
   if(view.flash){ html += "<div class='notice'>"+esc(view.flash)+"</div>"; view.flash=""; }
   html += "<div class='row'>";
-  if(c.neu>0) html += "<button class='btn primary' onclick=\"startStudy('sort')\">Сортувати нові ("+c.neu+")</button>";
-  if(c.dont+c.unsure>0) html += "<button class='btn yellow' onclick=\"startStudy('learn')\">"+(isDeck?"Вчити все":"Вчити")+" ("+(c.dont+c.unsure)+")</button>";
-  if(c.know===c.total && c.total>0) html += "<button class='btn green' onclick='startTest()'>Фінальний тест</button>";
-  else if(c.know>0) html += "<button class='btn' onclick='startTest()'>Тест</button>";
+  if(c.neu>0) html += "<button class='btn primary' onclick=\"startStudy('sort')\">"+T("Сортувати нові")+" ("+c.neu+")</button>";
+  if(c.dont+c.unsure>0) html += "<button class='btn yellow' onclick=\"startStudy('learn')\">"+(isDeck?T("Вчити все"):T("Вчити"))+" ("+(c.dont+c.unsure)+")</button>";
+  if(c.know===c.total && c.total>0) html += "<button class='btn green' onclick='startTest()'>"+T("Фінальний тест")+"</button>";
+  else if(c.know>0) html += "<button class='btn' onclick='startTest()'>"+T("Тест")+"</button>";
   html += "</div>";
-  if(isDeck) html += "<button class='btn block' style='margin-top:10px' onclick='addMoreWords()'>+ Додати ще слів у цей блок</button>";
+  if(isDeck) html += "<button class='btn block' style='margin-top:10px' onclick='addMoreWords()'>"+T("+ Додати ще слів у цей блок")+"</button>";
   if(c.know===c.total && c.total>0)
     html += isDeck
-      ? "<div class='card center'>🏆 <b>Блок вивчено!</b><div class='sub'>Можна долити наступну порцію слів або перейти на рівень вище.</div></div>"
-      : "<div class='card center'>🎧 <b>Все вивчено!</b><div class='sub'>Час увімкнути пісню і зрозуміти кожне слово.</div></div>";
+      ? "<div class='card center'>🏆 <b>"+T("Блок вивчено!")+"</b><div class='sub'>"+T("Можна долити наступну порцію слів або перейти на рівень вище.")+"</div></div>"
+      : "<div class='card center'>🎧 <b>"+T("Все вивчено!")+"</b><div class='sub'>"+T("Час увімкнути пісню і зрозуміти кожне слово.")+"</div></div>";
   if(isDeck){
     /* блок словника: вкладки за частинами мови + фрази (показуємо лише непорожні) */
-    if(!s.items.length) html += "<div class='card'><p class='sub center'>Тут порожньо.</p></div>";
+    if(!s.items.length) html += "<div class='card'><p class='sub center'>"+T("Тут порожньо.")+"</p></div>";
     else {
-      const groups = POS_ORDER.map(p=>({key:p, label:POS_LABELS[p],
+      const groups = POS_ORDER.map(p=>({key:p, label:T(POS_LABELS[p]),
         items: s.items.filter(i=>i.kind==="word" && (i.pos||"other")===p)}));
-      groups.push({key:"phrase", label:"Фрази", items: s.items.filter(i=>i.kind==="phrase")});
+      groups.push({key:"phrase", label:T("Фрази"), items: s.items.filter(i=>i.kind==="phrase")});
       const avail = groups.filter(g=>g.items.length);
       const act = avail.find(g=>g.key===view.posTab) || avail[0];
       view.posTab = act.key;
@@ -1188,31 +1987,31 @@ function rSong(){
       for(const g of avail)
         html += "<div class='tab "+(g.key===act.key?"active":"")+"' onclick=\"go('song',{posTab:'"+g.key+"'})\">"+g.label+" ("+g.items.length+")</div>";
       html += "</div>";
-      html += "<p class='sub' style='margin:0 0 4px'>Тапни по слову, щоб почути вимову 🔊</p>";
+      html += "<p class='sub' style='margin:0 0 4px'>"+T("Тапни по слову, щоб почути вимову 🔊")+"</p>";
       html += grpCard(act);
     }
   } else {
     /* пісня: як і раніше — вкладки Слова / Фрази */
     const sorted = sortByStatus(s.items.filter(it=>it.kind===view.tab));
     html += "<div class='tabs'>"+
-      "<div class='tab "+(view.tab==="word"?"active":"")+"' onclick=\"go('song',{tab:'word'})\">Слова ("+s.items.filter(i=>i.kind==="word").length+")</div>"+
-      "<div class='tab "+(view.tab==="phrase"?"active":"")+"' onclick=\"go('song',{tab:'phrase'})\">Фрази ("+s.items.filter(i=>i.kind==="phrase").length+")</div></div>";
+      "<div class='tab "+(view.tab==="word"?"active":"")+"' onclick=\"go('song',{tab:'word'})\">"+T("Слова")+" ("+s.items.filter(i=>i.kind==="word").length+")</div>"+
+      "<div class='tab "+(view.tab==="phrase"?"active":"")+"' onclick=\"go('song',{tab:'phrase'})\">"+T("Фрази")+" ("+s.items.filter(i=>i.kind==="phrase").length+")</div></div>";
     html += "<div class='card'>";
-    if(!sorted.length) html += "<p class='sub center'>Тут порожньо.</p>";
-    else html += "<p class='sub' style='margin-top:0'>Тапни по слову, щоб почути вимову 🔊</p>";
+    if(!sorted.length) html += "<p class='sub center'>"+T("Тут порожньо.")+"</p>";
+    else html += "<p class='sub' style='margin-top:0'>"+T("Тапни по слову, щоб почути вимову 🔊")+"</p>";
     for(const it of sorted) html += itemRow(it);
     html += "</div>";
   }
   html += "<div class='row' style='margin-top:4px'>"+
-    "<button class='btn small' style='background:transparent;border-color:var(--red);color:var(--red-t)' onclick='resetSong(this)'>Скинути прогрес</button>"+
-    "<button class='btn small' style='background:transparent;border-color:var(--red);color:var(--red-t)' onclick='delSong(this)'>"+(isDeck?"Видалити блок":"Видалити пісню")+"</button></div>";
+    "<button class='btn small' style='background:transparent;border-color:var(--red);color:var(--red-t)' onclick='resetSong(this)'>"+T("Скинути прогрес")+"</button>"+
+    "<button class='btn small' style='background:transparent;border-color:var(--red);color:var(--red-t)' onclick='delSong(this)'>"+(isDeck?T("Видалити блок"):T("Видалити пісню"))+"</button></div>";
   app.innerHTML = html;
 }
 function delItem(id, btn){
   if(!btn.dataset.armed){
     btn.dataset.armed = "1";
     btn.classList.add("armed");
-    btn.textContent = "точно?";
+    btn.textContent = T("точно?");
     setTimeout(()=>{ if(btn.isConnected && btn.dataset.armed){
       delete btn.dataset.armed; btn.classList.remove("armed"); btn.textContent = "✕"; } }, 3000);
     return;
@@ -1220,21 +2019,26 @@ function delItem(id, btn){
   const s = songById(view.songId);
   if(!s) return;
   s.items = s.items.filter(i=>i.id!==id);
+  state.gone[id] = stamp();
   rebuildKnown(); save(); rSong();
 }
 function delSong(btn){
   armConfirm(btn, ()=>{
     const s = songById(view.songId);
     const isDeck = !!(s && s.deck);
-    if(isDeck) state.decks = state.decks.filter(d=>d.id!==view.songId);
-    else state.songs = state.songs.filter(x=>x.id!==view.songId);
+    if(s){
+      state.decks = state.decks.filter(d=>d!==s);
+      state.songs = state.songs.filter(x=>x!==s);
+      state.gone[s.id] = stamp();
+    }
     rebuildKnown(); save(); go("library",{home:isDeck?"dict":"songs"});
   });
 }
 function resetSong(btn){
   armConfirm(btn, ()=>{
     const s = songById(view.songId);
-    for(const it of s.items) it.status = "new";
+    const m = stamp();
+    for(const it of s.items){ it.status = "new"; it.unsureStreak = 0; it.m = m; }
     rebuildKnown(); save(); go("song");
   });
 }
@@ -1248,7 +2052,7 @@ function startStudy(mode, pos){
   if(mode==="sort") queue = s.items.filter(i=>i.status==="new" && fit(i));
   else queue = shuffle(s.items.filter(i=>(i.status==="dont"||i.status==="unsure") && fit(i)));
   if(!queue.length) return;
-  session = {mode, queue, done:0, total:queue.length, flipped:false, global:false};
+  session = {mode, queue, done:0, total:queue.length, flipped:false, global:false, lang:colLang(s)};
   go("study");
 }
 function startGlobalStudy(scope){
@@ -1256,20 +2060,32 @@ function startGlobalStudy(scope){
     scopeCols(scope).flatMap(s=>s.items.filter(i=>i.status==="dont"||i.status==="unsure"))
   );
   if(!queue.length) return;
-  session = {mode:"learn", queue, done:0, total:queue.length, flipped:false, global:true, scope};
+  session = {mode:"learn", queue, done:0, total:queue.length, flipped:false, global:true, scope, lang:learnId()};
   view.songId = null;
   go("study");
+}
+/* варіанти відповідей — зі свого блока (пісні з пісень, словник зі словника) і тією ж мовою перекладу,
+   щоб правильна не видавала себе; якщо там замало — беремо ширше */
+function makeQs(pool, cols){
+  const by = {};
+  const texts = tl => {
+    if(by[tl]) return by[tl];
+    const pick = (cs, any) => [...new Set(cs.flatMap(x=>x.items.filter(i=>any || tlOf(i)===tl).map(i=>i.t)))];
+    let r = pick(cols);
+    if(r.length<8) r = pick(curCols(allCols()));
+    if(r.length<4) r = pick(allCols());
+    if(r.length<2) r = pick(allCols(), true);
+    return by[tl] = r;
+  };
+  return shuffle(pool).map(it=>{
+    const wrong = shuffle(texts(tlOf(it)).filter(t=>t!==it.t)).slice(0,3);
+    return {it, options:shuffle([it.t, ...wrong])};
+  });
 }
 function startGlobalTest(scope){
   const pool = scopeCols(scope).flatMap(s=>s.items.filter(i=>i.status!=="new"));
   if(!pool.length) return;
-  let allT = scopeCols(scope).flatMap(x=>x.items.map(i=>i.t));
-  if(new Set(allT).size < 8) allT = allCols().flatMap(x=>x.items.map(i=>i.t));
-  const qs = shuffle(pool).map(it=>{
-    const wrong = shuffle(allT.filter(t=>t!==it.t)).slice(0,3);
-    return {it, options:shuffle([it.t, ...wrong])};
-  });
-  session = {qs, idx:0, score:0, answered:null, global:true, scope};
+  session = {qs:makeQs(pool, scopeCols(scope)), idx:0, score:0, answered:null, global:true, scope, lang:learnId()};
   go("test");
 }
 function flip(){ session.flipped = true; rStudy(); }
@@ -1288,17 +2104,17 @@ function rStudy(){
       const tk=cols.reduce((n,sg)=>n+counts(sg).know,0);
       const tu=cols.reduce((n,sg)=>n+counts(sg).unsure,0);
       const td=cols.reduce((n,sg)=>n+counts(sg).dont,0);
-      summary=(session.scope==="dict"?"Словник — ":"Пісні — ")+"знаю: "+tk+" · сумніваюся: "+tu+" · не знаю: "+td;
+      summary=(session.scope==="dict"?T("Словник"):T("Пісні"))+" — "+T("знаю: {0} · сумніваюся: {1} · не знаю: {2}", tk, tu, td);
     } else {
-      const c=counts(s||{items:[]}); summary="Знаю: "+c.know+" · Сумніваюся: "+c.unsure+" · Не знаю: "+c.dont;
+      const c=counts(s||{items:[]}); summary=T("Знаю: {0} · Сумніваюся: {1} · Не знаю: {2}", c.know, c.unsure, c.dont);
     }
     const backBtn = isGlobal
-      ? "<button class='btn primary block' onclick=\"go('library')\">До бібліотеки</button>"
-      : "<button class='btn primary block' onclick=\"go('song')\">Назад</button>";
+      ? "<button class='btn primary block' onclick=\"go('library')\">"+T("До бібліотеки")+"</button>"
+      : "<button class='btn primary block' onclick=\"go('song')\">"+T("Назад")+"</button>";
     app.innerHTML = "<div class='card center study'><div>"+
-      "<div class='bignum'>✓</div><h2>"+(session&&session.mode==="sort"?"Відсортовано!":"Прогін завершено!")+"</h2>"+
+      "<div class='bignum'>✓</div><h2>"+(session&&session.mode==="sort"?T("Відсортовано!"):T("Прогін завершено!"))+"</h2>"+
       "<p class='sub'>"+summary+"</p>"+
-      (session&&session.mode==="learn"?"<p class='sub'>Одне повторення — один крок. Повернися пізніше і прожени ще раз.</p>":"")+"</div>"+
+      (session&&session.mode==="learn"?"<p class='sub'>"+T("Одне повторення — один крок. Повернися пізніше і прожени ще раз.")+"</p>":"")+"</div>"+
       backBtn+"</div>";
     session = null; save(); syncPushNow(); return;
   }
@@ -1306,24 +2122,24 @@ function rStudy(){
   const spk = "<button class='spk' onclick='speakCur()'>🔊</button>";
   const trLine = it.tr?"<div style='color:var(--muted);font-size:15px;margin-bottom:4px'>["+esc(it.tr)+"]</div>":"";
   const streakHint = (it.status==="unsure" && session.mode!=="sort")
-    ? " · повторень: "+((it.unsureStreak||0)+1)+"/2" : "";
+    ? " · "+T("повторень: {0}/2", (it.unsureStreak||0)+1) : "";
   const head = "<div class='progressline' style='display:flex;justify-content:space-between;align-items:center'>"+
-    "<span>"+(session.mode==="sort"?"Сортування":"Повторення")+" · залишилось "+session.queue.length+streakHint+"</span>"+
-    "<button class='btn small ghost' onclick=\"endStudy()\">На сьогодні досить</button></div>";
+    "<span>"+(session.mode==="sort"?T("Сортування"):T("Повторення"))+" · "+T("залишилось {0}", session.queue.length)+streakHint+"</span>"+
+    "<button class='btn small ghost' onclick=\"endStudy()\">"+T("На сьогодні досить")+"</button></div>";
   if(session.mode==="sort"){
     app.innerHTML = "<div class='card study'>"+head+
       "<div>"+kindTag(it)+posTag(it)+"<div class='word'>"+wordDisp(it)+" "+spk+"</div>"+trLine+
       "<div class='trans'>"+esc(it.t)+"</div>"+highlightCtx(it)+"</div>"+
       "<div class='row'>"+
-      "<button class='btn green' onclick=\"answerSort('know')\">Знаю</button>"+
-      "<button class='btn yellow' onclick=\"answerSort('unsure')\">Сумніваюся</button>"+
-      "<button class='btn red' onclick=\"answerSort('dont')\">Не знаю</button></div></div>";
+      "<button class='btn green' onclick=\"answerSort('know')\">"+T("Знаю")+"</button>"+
+      "<button class='btn yellow' onclick=\"answerSort('unsure')\">"+T("Сумніваюся")+"</button>"+
+      "<button class='btn red' onclick=\"answerSort('dont')\">"+T("Не знаю")+"</button></div></div>";
   } else {
     /* друга стадія (сумніваюся) — зворотна картка: переклад → згадай слово */
     const rev = it.status==="unsure";
     let body;
     if(rev){
-      body = "<div>"+kindTag(it)+posTag(it)+"<span class='tag'>згадай слово</span>"+
+      body = "<div>"+kindTag(it)+posTag(it)+"<span class='tag'>"+T("згадай слово")+"</span>"+
         "<div class='word'>"+esc(it.t)+"</div>";
       if(session.flipped) body += "<div class='trans'>"+wordDisp(it)+" "+spk+"</div>"+trLine+highlightCtx(it);
       body += "</div>";
@@ -1334,9 +2150,9 @@ function rStudy(){
       body += "</div>";
     }
     let controls = session.flipped
-      ? "<div class='row'><button class='btn green' onclick='answerLearn(true)'>Пам'ятаю</button>"+
-        "<button class='btn red' onclick='answerLearn(false)'>Ще ні</button></div>"
-      : "<button class='btn primary block' onclick='flip()'>"+(rev?"Показати слово":"Показати переклад")+"</button>";
+      ? "<div class='row'><button class='btn green' onclick='answerLearn(true)'>"+T("Пам'ятаю")+"</button>"+
+        "<button class='btn red' onclick='answerLearn(false)'>"+T("Ще ні")+"</button></div>"
+      : "<button class='btn primary block' onclick='flip()'>"+(rev?T("Показати слово"):T("Показати переклад"))+"</button>";
     app.innerHTML = "<div class='card study'>"+head+body+controls+"</div>";
   }
 }
@@ -1354,6 +2170,7 @@ function answerLearn(remembered){
       setStatusAll(it, "unsure");
     } else if(it.status==="unsure"){
       it.unsureStreak = (it.unsureStreak||0) + 1;
+      it.m = stamp();
       if(it.unsureStreak >= 2) markKnown(it);
     } else {
       markKnown(it);
@@ -1371,14 +2188,8 @@ function startTest(pos){
   const fit = i => !pos ? true : (pos==="phrase" ? i.kind==="phrase" : (i.kind==="word" && (i.pos||"other")===pos));
   const pool = s.items.filter(i=>i.status!=="new" && fit(i));
   if(!pool.length) return;
-  /* варіанти відповідей беремо зі свого блока: пісні — з пісень, словник — зі словника */
-  let allT = (s.deck ? state.decks : state.songs).flatMap(x=>x.items.map(i=>i.t));
-  if(new Set(allT).size < 8) allT = allCols().flatMap(x=>x.items.map(i=>i.t));
-  const qs = shuffle(pool).map(it=>{
-    const wrong = shuffle(allT.filter(t=>t!==it.t)).slice(0,3);
-    return {it, options:shuffle([it.t, ...wrong])};
-  });
-  session = {qs, idx:0, score:0, answered:null};
+  const same = (s.deck ? state.decks : state.songs).filter(c=>colLang(c)===colLang(s));
+  session = {qs:makeQs(pool, same), idx:0, score:0, answered:null, lang:colLang(s)};
   go("test");
 }
 function rTest(){
@@ -1386,12 +2197,12 @@ function rTest(){
     const ok = session.score===session.qs.length;
     const isGlobal = session.global;
     const backBtn = isGlobal
-      ? "<button class='btn primary block' onclick=\"go('library')\">До бібліотеки</button>"
-      : "<button class='btn primary block' onclick=\"go('song')\">Назад</button>";
+      ? "<button class='btn primary block' onclick=\"go('library')\">"+T("До бібліотеки")+"</button>"
+      : "<button class='btn primary block' onclick=\"go('song')\">"+T("Назад")+"</button>";
     app.innerHTML = "<div class='card center study'><div>"+
       "<div class='bignum'>"+session.score+"/"+session.qs.length+"</div>"+
-      "<h2>"+(ok?"Ідеально! 🎧":"Непогано!")+"</h2>"+
-      "<p class='sub'>"+(ok?"Все відповіли правильно — так тримати!":"Слова з помилками відкочено на крок назад, прожени «Вчити» ще раз.")+"</p></div>"+
+      "<h2>"+(ok?T("Ідеально! 🎧"):T("Непогано!"))+"</h2>"+
+      "<p class='sub'>"+(ok?T("Все відповіли правильно — так тримати!"):T("Слова з помилками відкочено на крок назад, прожени «Вчити» ще раз."))+"</p></div>"+
       backBtn+"</div>";
     session = null; syncPushNow(); return;
   }
@@ -1400,9 +2211,9 @@ function rTest(){
   const wrongSoFar = answered - session.score;
   let html = "<div class='card study'><div>"+
     "<div class='progressline' style='display:flex;justify-content:space-between;align-items:center'>"+
-    "<span>Тест · "+(session.idx+1)+" з "+session.qs.length+
+    "<span>"+T("Тест · {0} з {1}", session.idx+1, session.qs.length)+
     (answered>0?" · <span style='color:var(--green-t)'>✓"+session.score+"</span>"+(wrongSoFar>0?" <span style='color:var(--red-t)'>✗"+wrongSoFar+"</span>":""):"")+"</span>"+
-    "<button class='btn small ghost' onclick='exitTest()'>На сьогодні досить</button></div>"+
+    "<button class='btn small ghost' onclick='exitTest()'>"+T("На сьогодні досить")+"</button></div>"+
     kindTag(q.it)+posTag(q.it)+"<div class='word'>"+wordDisp(q.it)+" <button class='spk' onclick='speakTest()'>🔊</button></div>"+
     (q.it.tr?"<div style='color:var(--muted);font-size:15px;margin-bottom:4px'>["+esc(q.it.tr)+"]</div>":"")+
     highlightCtx(q.it)+"<div style='margin-top:14px'>";
@@ -1416,7 +2227,7 @@ function rTest(){
   });
   html += "</div></div>";
   html += session.answered!==null
-    ? "<button class='btn primary block' onclick='nextTest()'>Далі</button>"
+    ? "<button class='btn primary block' onclick='nextTest()'>"+T("Далі")+"</button>"
     : "<div style='height:46px'></div>";
   html += "</div>";
   app.innerHTML = html;
@@ -1439,17 +2250,17 @@ function exitTest(){
   const skipped = session.qs.length - answered;
   const isGlobal = session.global;
   const backBtn = isGlobal
-    ? "<button class='btn primary block' onclick=\"go('library')\">До бібліотеки</button>"
-    : "<button class='btn primary block' onclick=\"go('song')\">Назад</button>";
+    ? "<button class='btn primary block' onclick=\"go('library')\">"+T("До бібліотеки")+"</button>"
+    : "<button class='btn primary block' onclick=\"go('song')\">"+T("Назад")+"</button>";
   app.innerHTML = "<div class='card center study'><div>"+
     "<div class='bignum'>"+correct+"/"+answered+"</div>"+
-    "<h2>Тест зупинено</h2>"+
+    "<h2>"+T("Тест зупинено")+"</h2>"+
     "<div class='card' style='text-align:left;margin:12px 0'>"+
-    "<div class='list-item'><div class='li-main'>Правильно</div><b style='color:var(--green-t)'>"+correct+"</b></div>"+
-    "<div class='list-item'><div class='li-main'>Помилок (відкочено назад)</div><b style='color:var(--red-t)'>"+wrong+"</b></div>"+
-    "<div class='list-item'><div class='li-main'>Не дійшло черги</div><b style='color:var(--muted)'>"+skipped+"</b></div>"+
+    "<div class='list-item'><div class='li-main'>"+T("Правильно")+"</div><b style='color:var(--green-t)'>"+correct+"</b></div>"+
+    "<div class='list-item'><div class='li-main'>"+T("Помилок (відкочено назад)")+"</div><b style='color:var(--red-t)'>"+wrong+"</b></div>"+
+    "<div class='list-item'><div class='li-main'>"+T("Не дійшло черги")+"</div><b style='color:var(--muted)'>"+skipped+"</b></div>"+
     "</div>"+
-    (wrong>0?"<p class='sub'>Слова з помилками вже відкочено — прожени «Вчити» щоб надолужити.</p>":"")+
+    (wrong>0?"<p class='sub'>"+T("Слова з помилками вже відкочено — прожени «Вчити» щоб надолужити.")+"</p>":"")+
     "</div>"+backBtn+"</div>";
   session = null; save(); syncPushNow();
 }
@@ -1480,40 +2291,41 @@ document.addEventListener("keydown", e=>{
 
 /* ---------- stats ---------- */
 function rStats(){
-  const knownCount = Object.keys(state.known).length;
+  const songs = mySongs(), decks = myDecks();
+  const knownCount = new Set(songs.concat(decks).flatMap(c=>c.items.filter(i=>i.kind==="word" && i.status==="know").map(i=>wordKey(learnId(), i.text)))).size;
   const stk = streakDays(), today = state.daily[dayKey()]||0;
   const sum = cols => {
     let total=0, know=0;
     for(const s of cols){ total += s.items.length; know += counts(s).know; }
     return {total, know};
   };
-  const sSongs = sum(state.songs), sDecks = sum(state.decks);
+  const sSongs = sum(songs), sDecks = sum(decks);
   /* спільна частина */
-  let html = "<div class='topbar'><h1>Статистика</h1>"+
-    "<button class='btn small ghost' onclick=\"go('library')\">← Назад</button></div>"+
+  let html = "<div class='topbar'><h1>"+T("Статистика")+"</h1>"+
+    "<button class='btn small ghost' onclick=\"go('library')\">"+T("← Назад")+"</button></div>"+langLine()+
     "<div class='card center'><div class='bignum'>"+knownCount+"</div>"+
-    "<div class='sub'>унікальних слів у твоєму словнику (пісні + словник разом)</div></div>"+
+    "<div class='sub'>"+T("унікальних слів у твоєму словнику (пісні + словник разом)")+"</div></div>"+
     "<div class='card'>"+
-    "<div class='list-item'><div class='li-main'>🔥 Серія днів підряд</div><b>"+stk+"</b></div>"+
-    "<div class='list-item'><div class='li-main'>Карток сьогодні</div><b>"+today+"</b></div>"+
-    "<div class='list-item'><div class='li-main'>Всього карток</div><b>"+(sSongs.total+sDecks.total)+"</b></div></div>";
+    "<div class='list-item'><div class='li-main'>"+T("🔥 Серія днів підряд")+"</div><b>"+stk+"</b></div>"+
+    "<div class='list-item'><div class='li-main'>"+T("Карток сьогодні")+"</div><b>"+today+"</b></div>"+
+    "<div class='list-item'><div class='li-main'>"+T("Всього карток")+"</div><b>"+(sSongs.total+sDecks.total)+"</b></div></div>";
   /* блок пісень */
-  html += "<h2>🎵 Пісні</h2><div class='card'>"+
-    "<div class='list-item'><div class='li-main'>Пісень</div><b>"+state.songs.length+"</b></div>"+
-    "<div class='list-item'><div class='li-main'>Вивчено / всього карток</div><b>"+sSongs.know+" / "+sSongs.total+"</b></div>";
-  for(const s of state.songs){
+  html += "<h2>"+T("🎵 Пісні")+"</h2><div class='card'>"+
+    "<div class='list-item'><div class='li-main'>"+T("Пісень")+"</div><b>"+songs.length+"</b></div>"+
+    "<div class='list-item'><div class='li-main'>"+T("Вивчено / всього карток")+"</div><b>"+sSongs.know+" / "+sSongs.total+"</b></div>";
+  for(const s of songs){
     const c = counts(s);
     html += "<div class='list-item'><div class='li-main'><div class='li-w'>"+esc(s.title)+"</div></div>"+
       "<span class='sub'>"+c.know+" / "+c.total+"</span></div>";
   }
   html += "</div>";
   /* блок словника */
-  html += "<h2>📚 Словник</h2><div class='card'>"+
-    "<div class='list-item'><div class='li-main'>Блоків</div><b>"+state.decks.length+"</b></div>"+
-    "<div class='list-item'><div class='li-main'>Вивчено / всього карток</div><b>"+sDecks.know+" / "+sDecks.total+"</b></div>";
-  for(const d of state.decks){
+  html += "<h2>"+T("📚 Словник")+"</h2><div class='card'>"+
+    "<div class='list-item'><div class='li-main'>"+T("Блоків")+"</div><b>"+decks.length+"</b></div>"+
+    "<div class='list-item'><div class='li-main'>"+T("Вивчено / всього карток")+"</div><b>"+sDecks.know+" / "+sDecks.total+"</b></div>";
+  for(const d of decks){
     const c = counts(d);
-    html += "<div class='list-item'><div class='li-main'><div class='li-w'>"+esc(d.level)+" · "+esc(d.lang)+"</div></div>"+
+    html += "<div class='list-item'><div class='li-main'><div class='li-w'>"+esc(d.level)+" · "+esc(langName(d.lang))+"</div></div>"+
       "<span class='sub'>"+c.know+" / "+c.total+"</span></div>";
   }
   html += "</div>";
@@ -1522,41 +2334,45 @@ function rStats(){
 
 /* ---------- налаштування ---------- */
 function rSettings(){
-  let html = "<div class='topbar'><h1>Налаштування</h1>"+
-    "<button class='btn small ghost' onclick=\"go('library')\">← Назад</button></div>"+
-    "<h2 style='margin-top:0'>🎨 Тема</h2><div class='card' id='theme-box'>"+themeBox()+"</div>";
-  html += "<h2>☁️ Синхронізація з GitHub</h2>"+
+  view.otherLang = false;
+  let html = "<div class='topbar'><h1>"+T("Налаштування")+"</h1>"+
+    "<button class='btn small ghost' onclick=\"go('library')\">"+T("← Назад")+"</button></div>"+
+    "<h2 style='margin-top:0'>"+T("🌐 Мови")+"</h2><div class='card' id='lang-box'>"+langBox()+"</div>"+
+    "<h2>"+T("🎨 Тема")+"</h2><div class='card' id='theme-box'>"+themeBox()+"</div>";
+  html += "<h2>"+T("☁️ Синхронізація з GitHub")+"</h2>"+
     "<div class='card'>"+
-    "<p class='sub' style='margin-top:0'>Прогрес зберігатиметься у файл progress.json твого репозиторію і підтягуватиметься на всіх пристроях.</p>"+
-    "<input id='gh-owner' class='field' placeholder='Нік на GitHub' value='"+esc(sync.owner)+"'>"+
-    "<input id='gh-repo' class='field' placeholder='Назва репозиторію (lyrics-trainer)' value='"+esc(sync.repo)+"'>"+
-    "<input id='gh-token' class='field' type='password' placeholder='Токен доступу (github_pat_...)' value='"+esc(sync.token)+"'>"+
+    "<p class='sub' style='margin-top:0'>"+T("Прогрес зберігатиметься у файл progress.json твого репозиторію і підтягуватиметься на всіх пристроях.")+"</p>"+
+    "<input id='gh-owner' class='field' placeholder='"+T("Нік на GitHub")+"' value='"+esc(sync.owner)+"'>"+
+    "<input id='gh-repo' class='field' placeholder='"+T("Назва репозиторію (lyrics-trainer)")+"' value='"+esc(sync.repo)+"'>"+
+    "<input id='gh-token' class='field' type='password' placeholder='"+T("Токен доступу (github_pat_...)")+"' value='"+esc(sync.token)+"'>"+
     "<div class='row'>"+
-    "<button class='btn primary' onclick='connectSync()'>"+(syncLinked()?"Оновити й перевірити":"Підключити")+"</button>"+
-    (syncLinked()?"<button class='btn' onclick='syncNow()'>Синхронізувати зараз</button>":"")+
+    "<button class='btn primary' onclick='connectSync()'>"+(syncLinked()?T("Оновити й перевірити"):T("Підключити"))+"</button>"+
+    (syncLinked()?"<button class='btn' onclick='syncNow()'>"+T("Синхронізувати зараз")+"</button>":"")+
     "</div>"+
-    (syncOn() && !pendingLink?"<button class='btn small block' style='margin-top:8px;background:transparent;border-color:var(--red);color:var(--red-t)' onclick='disconnectSync(this)'>Вимкнути синхронізацію</button>":"")+
-    "<div id='sync-status' class='sub' style='margin-top:10px'>"+esc(syncMsg || (syncLinked()?"Підключено до "+sync.owner+"/"+sync.repo:"Не підключено"))+"</div>"+
+    (syncOn() && !pendingLink?"<button class='btn small block' style='margin-top:8px;background:transparent;border-color:var(--red);color:var(--red-t)' onclick='disconnectSync(this)'>"+T("Вимкнути синхронізацію")+"</button>":"")+
+    "<div id='sync-status' class='sub' style='margin-top:10px'>"+esc(syncMsg || (syncLinked()?T("Підключено до {0}", sync.owner+"/"+sync.repo):T("Не підключено")))+"</div>"+
     linkBox()+
-    "<p class='sub' style='margin-top:8px'>Токен зберігається лише на цьому пристрої і не потрапляє в експорт чи репозиторій. На кожному новому пристрої його треба ввести один раз.</p>"+
+    "<p class='sub' style='margin-top:8px'>"+T("Токен зберігається лише на цьому пристрої і не потрапляє в експорт чи репозиторій. На кожному новому пристрої його треба ввести один раз.")+"</p>"+
     "</div>";
-  html += "<h2>💾 Резервна копія</h2>"+
-    "<p class='sub'>Експортуй дані перед оновленням додатку або для перенесення на інший пристрій.</p>"+
+  html += "<h2>"+T("💾 Резервна копія")+"</h2>"+
+    "<p class='sub'>"+T("Експортуй дані перед оновленням додатку або для перенесення на інший пристрій.")+"</p>"+
     "<div class='row'>"+
-    "<button class='btn small' onclick='exportData()'>Експорт</button>"+
-    "<button class='btn small' onclick=\"document.getElementById('backup-zone').style.display='block'\">Імпорт</button></div>"+
+    "<button class='btn small' onclick='exportData()'>"+T("Експорт")+"</button>"+
+    "<button class='btn small' onclick=\"document.getElementById('backup-zone').style.display='block'\">"+T("Імпорт")+"</button></div>"+
     "<div id='backup-zone' style='display:none;margin-top:10px'>"+
-    "<textarea id='backup-ta' placeholder='Встав сюди збережену копію...'></textarea>"+
+    "<textarea id='backup-ta' placeholder='"+T("Встав сюди збережену копію...")+"'></textarea>"+
     "<div id='backup-msg' class='notice'></div>"+
-    "<button class='btn primary block' onclick='importData()'>Відновити з копії</button></div>";
-  html += "<h2>⚠️ Небезпечна зона</h2>"+
-    "<button class='btn small block' style='background:transparent;border-color:var(--red);color:var(--red-t)' onclick='resetAll(this)'>Скинути весь прогрес</button>"+
-    "<p class='sub' style='margin-top:6px'>Пісні та блоки словника залишаться, але всі картки стануть «новими», а словник вивчених слів очиститься.</p>";
+    "<button class='btn primary block' onclick='importData()'>"+T("Відновити з копії")+"</button></div>";
+  html += "<h2>"+T("⚠️ Небезпечна зона")+"</h2>"+
+    "<button class='btn small block' style='background:transparent;border-color:var(--red);color:var(--red-t)' onclick='resetAll(this)'>"+T("Скинути весь прогрес")+"</button>"+
+    "<p class='sub' id='reset-note' style='margin-top:6px'>"+resetNote()+"</p>";
   app.innerHTML = html;
 }
+const resetNote = () => T("Пісні та блоки словника залишаться, але всі картки стануть «новими», а словник вивчених слів очиститься.")+(otherLangs().length ? " "+T("Це стосується всіх мов.") : "");
 function resetAll(btn){
   armConfirm(btn, ()=>{
-    for(const s of allCols()) for(const it of s.items) it.status = "new";
+    const m = stamp();
+    for(const s of allCols()) for(const it of s.items){ it.status = "new"; it.unsureStreak = 0; it.m = m; }
     state.known = {};
     save(); go("stats");
   });
@@ -1599,34 +2415,44 @@ async function readForLink(){
   }
   if(id!==linkId() || !syncOn()) return {ok:false, gone:true}; // поки чекали, синхронізацію вимкнули
   if(code===200) return {ok:true, sha:res.sha||null, remote:res.remote||null};
-  setSyncMsg(code==="norepo" ? "Репозиторій "+sync.owner+"/"+sync.repo+" не знайдено — перевір нік, назву і чи має токен до нього доступ"
-    : code===401 || code===403 ? "Помилка доступу — перевір токен і його права (Contents: Read and write)"
-    : "GitHub відповів помилкою "+code);
+  if(code==="norepo") setSyncMsg("Репозиторій {0} не знайдено — перевір нік, назву і чи має токен до нього доступ", sync.owner+"/"+sync.repo);
+  else if(code===401 || code===403) setSyncMsg("Помилка доступу — перевір токен і його права (Contents: Read and write)");
+  else setSyncMsg("GitHub відповів помилкою {0}", code);
   return {ok:false};
 }
-function setLinked(){
-  pendingLink = null; state.linked = linkId();
+function setLinked(upd){
+  pendingLink = null; state.linked = linkId(); state.synced = upd;
   if(backend!=="none") flush();
 }
 function applyRemote(remote){
   if(session){ session = null; view.screen = "library"; } // тренування йшло по старих даних
-  adoptRemote(remote);
-  setLinked();
-  setSyncMsg("Підтягнуто прогрес з репозиторію ✓ "+timeStr());
+  adoptRemote(remote, true);
+  setLinked(remote.updated||0);
+  setSyncMsg("Підтягнуто прогрес з репозиторію ✓ {0}", timeStr());
 }
-/* перший запис: підключеним пристрій стає лише тоді, коли GitHub його прийняв */
-async function uploadFirst(r){
-  const id = linkId();
-  state.updated = Math.max(Date.now(), ((r.remote && r.remote.updated)||0)+1, (state.updated||0)+1);
-  const w = await putState(r.sha);
+/* перший запис: підключеним пристрій стає лише тоді, коли GitHub його прийняв.
+   next — дані, які маємо записати замість нинішніх; поки GitHub не прийняв, тут нічого не змінюється,
+   а відповіді й пісні, додані за час запису, потім додаються до next */
+async function uploadFirst(r, next){
+  const id = linkId(), up = Math.max(Date.now(), ((r.remote && r.remote.updated)||0)+1, (state.updated||0)+1);
+  const was = state.updated;
+  if(next){ next.updated = floor = up; next.known = knownOf(next); }
+  else state.updated = up;
+  const w = await putState(r.sha, next || state);
   if(id!==linkId() || !syncOn()) return false;
   if(!w.ok){
-    setSyncMsg(w.status===401 || w.status===403 ? "Помилка доступу — токен не має права запису (Contents: Read and write)"
-      : "Не вдалося записати ("+w.status+") — спробуй ще раз");
+    if(w.status===401 || w.status===403) setSyncMsg("Помилка доступу — токен не має права запису (Contents: Read and write)");
+    else setSyncMsg("Не вдалося записати ({0}) — спробуй ще раз", w.status);
     return false;
   }
-  setLinked();
-  setSyncMsg("Синхронізовано ✓ "+timeStr());
+  if(next){
+    /* нічого не змінилося, поки писали, — беремо рівно те, що записали; інакше додаємо зміни й дозаписуємо різницю */
+    state = state.updated===was ? next : mergeState(state, next);
+    rebuildKnown(); rebind();
+    if(canon(state)!==canon(next)) touch();
+  }
+  setLinked(w.sent);
+  setSyncMsg("Синхронізовано ✓ {0}", timeStr());
   if(state.updated!==w.sent) schedulePush();
   return true;
 }
@@ -1638,45 +2464,48 @@ async function linkRepo(){
     const r = await readForLink();
     if(r.ok){
       if(!hasData(r.remote)){
-        if(hasData(state)) await uploadFirst(r);
+        if(hasData(state)) await uploadFirst(r, r.remote && r.remote.gone ? supersede(state, r.remote, Math.max(Date.now(), (r.remote.updated||0)+1, (state.updated||0)+1)) : null);
         else {
           state.linked = undefined; if(backend!=="none") flush(); // узгоджувати ще нема чого — перевіримо, коли дані з'являться
           setSyncMsg("Підключено ✓ (у репозиторії ще немає даних)");
         }
       }
       else if(!hasData(state)) applyRemote(r.remote);
-      else if(r.remote.updated && r.remote.updated===state.updated){ setLinked(); setSyncMsg("Синхронізовано ✓ "+timeStr()); }
+      else if(r.remote.updated && r.remote.updated===state.updated){ setLinked(state.updated); setSyncMsg("Синхронізовано ✓ {0}", timeStr()); }
       else askLink(r.remote);
     }
   }catch(e){ syncErr(e, "Немає зв'язку з GitHub — спробуй підключити ще раз"); }
   syncBusy = false;
 }
-/* відповідь на «Які дані залишити?»: спершу перечитуємо GitHub, бо поки людина думала, він міг змінитися */
-async function answerLink(take){
+/* відповідь на «Що зробити з даними?»: both — об'єднати, take — з GitHub, mine — з цього пристрою.
+   Спершу перечитуємо GitHub, бо поки людина думала, він міг змінитися */
+async function answerLink(how){
   const choice = pendingLink;
   if(!choice || syncBusy) return;
   syncBusy = true; pendingLink = null;
-  setSyncMsg(take ? "Беру з GitHub…" : "Зберігаю в репозиторій…");
+  setSyncMsg(how==="take" ? "Беру з GitHub…" : how==="both" ? "Об'єдную…" : "Зберігаю в репозиторій…");
   showSyncResult();
   let back = choice; // що показати знову, якщо не вийде
   try{
     const r = await readForLink();
     if(r.gone) back = null;
     else if(r.ok){
-      if(take && hasData(r.remote)){ applyRemote(r.remote); back = null; }
-      else if(take) setSyncMsg("На GitHub уже нема даних — можна залишити ті, що на цьому пристрої.");
-      else if(r.remote && (r.remote.updated||0)!==(choice.updated||0)){
+      const up = Math.max(Date.now(), ((r.remote && r.remote.updated)||0)+1, (state.updated||0)+1);
+      if(how==="take" && hasData(r.remote)){ applyRemote(r.remote); back = null; }
+      else if(how==="take") setSyncMsg("На GitHub уже нема даних — можна залишити ті, що на цьому пристрої.");
+      else if(how==="mine" && r.remote && (r.remote.updated||0)!==(choice.updated||0)){
         back = r.remote;
         setSyncMsg("Поки ти обирав, прогрес на GitHub змінився — глянь на цифри ще раз.");
       }
-      else if(await uploadFirst(r) || !syncOn()) back = null;
+      else if(await uploadFirst(r, !r.remote ? null : how==="both" ? mergeAll(state, r.remote) : supersede(state, r.remote, up)) || !syncOn()) back = null;
     }
   }catch(e){ syncErr(e, "Немає зв'язку з GitHub — нічого не змінено, спробуй ще раз"); }
   syncBusy = false; pendingLink = back;
   showSyncResult();
 }
-const takeRemote = () => answerLink(true);
-const keepLocal = () => answerLink(false);
+const mergeBoth = () => answerLink("both");
+const takeRemote = () => answerLink("take");
+const keepLocal = () => answerLink("mine");
 function cancelLink(){
   if(!pendingLink) return;
   pendingLink = null;
@@ -1688,18 +2517,20 @@ function linkBox(){
   const info = s => {
     const cols = (s.songs||[]).concat(s.decks||[]);
     const cards = cols.reduce((n,c)=>n+c.items.length,0), know = cols.reduce((n,c)=>n+counts(c).know,0);
-    const d = s.updated ? new Date(s.updated).toLocaleString("uk-UA",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}) : "невідомо";
-    return "пісень: "+(s.songs||[]).length+" · блоків словника: "+(s.decks||[]).length+"<br>карток: "+cards+", з них «знаю»: "+know+"<br>остання зміна: "+esc(d);
+    const d = s.updated ? new Date(s.updated).toLocaleString(prefs.ui==="ru" ? "ru-RU" : "uk-UA",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}) : T("невідомо");
+    return T("пісень: {0} · блоків словника: {1}", (s.songs||[]).length, (s.decks||[]).length)+"<br>"+T("карток: {0}, з них «знаю»: {1}", cards, know)+"<br>"+T("остання зміна: {0}", esc(d));
   };
   return "<div id='link-box' style='border:1px solid var(--accent2);border-radius:12px;padding:12px;margin-top:12px'>"+
-    "<b>Які дані залишити?</b>"+
-    "<p class='sub' style='margin:8px 0'><b style='color:var(--text)'>☁️ На GitHub</b><br>"+info(pendingLink)+"</p>"+
-    "<p class='sub' style='margin:8px 0 12px'><b style='color:var(--text)'>📍 На цьому пристрої</b><br>"+info(state)+"</p>"+
-    "<button class='btn primary block' onclick='takeRemote()'>Взяти з GitHub</button>"+
-    "<p class='sub' style='margin:4px 0 10px'>Дані цього пристрою заміняться.</p>"+
-    "<button class='btn block' style='background:transparent;border-color:var(--red);color:var(--red-t)' onclick='armConfirm(this,keepLocal)'>Залишити з цього пристрою</button>"+
-    "<p class='sub' style='margin:4px 0 10px'>Прогрес на GitHub заміниться, і інші пристрої теж отримають ці дані.</p>"+
-    "<button class='btn small block ghost' onclick='cancelLink()'>Скасувати</button></div>";
+    "<b>"+T("Що зробити з даними?")+"</b>"+
+    "<p class='sub' style='margin:8px 0'><b style='color:var(--text)'>"+T("☁️ На GitHub")+"</b><br>"+info(pendingLink)+"</p>"+
+    "<p class='sub' style='margin:8px 0 12px'><b style='color:var(--text)'>"+T("📍 На цьому пристрої")+"</b><br>"+info(state)+"</p>"+
+    "<button class='btn primary block' onclick='mergeBoth()'>"+T("Об'єднати все")+"</button>"+
+    "<p class='sub' style='margin:4px 0 10px'>"+T("Нічого не зникне: пісні й слова складуться разом, а для спільних слів лишиться пізніша відповідь.")+"</p>"+
+    "<button class='btn block' onclick='takeRemote()'>"+T("Взяти з GitHub")+"</button>"+
+    "<p class='sub' style='margin:4px 0 10px'>"+T("Дані цього пристрою заміняться.")+"</p>"+
+    "<button class='btn block' style='background:transparent;border-color:var(--red);color:var(--red-t)' onclick='armConfirm(this,keepLocal)'>"+T("Залишити з цього пристрою")+"</button>"+
+    "<p class='sub' style='margin:4px 0 10px'>"+T("Прогрес на GitHub заміниться, і інші пристрої теж отримають ці дані.")+"</p>"+
+    "<button class='btn small block ghost' onclick='cancelLink()'>"+T("Скасувати")+"</button></div>";
 }
 function syncNow(){
   clearTimeout(pushT);
@@ -1721,27 +2552,34 @@ function exportData(){
   ta.select();
   try{
     navigator.clipboard.writeText(ta.value).then(()=>{
-      document.getElementById("backup-msg").textContent = "Скопійовано в буфер обміну ✓ Збережи цей текст у нотатках.";
+      const m = document.getElementById("backup-msg");
+      if(m) m.textContent = T("Скопійовано в буфер обміну ✓ Збережи цей текст у нотатках.");
     });
   }catch(e){
-    document.getElementById("backup-msg").textContent = "Скопіюй текст вище і збережи його в нотатках.";
+    document.getElementById("backup-msg").textContent = T("Скопіюй текст вище і збережи його в нотатках.");
   }
 }
 function importData(){
   const msg = document.getElementById("backup-msg");
   try{
-    const data = JSON.parse(document.getElementById("backup-ta").value.trim());
+    const data = byOld(JSON.parse(document.getElementById("backup-ta").value.trim()));
     if(!Array.isArray(data.songs)) throw 0;
-    state = { songs: data.songs, decks: data.decks || [], known: data.known || {}, daily: data.daily || {}, updated: state.updated, linked: state.linked };
-    normState(); rebuildKnown(); save();
+    /* копія заміняє все, що тут є. id лишаються: та сама копія на двох пристроях не подвоїться.
+       Якщо пристрій підключений — її картки отримують пізніший час, а чого в ній нема, позначається видаленим, щоб дані
+       з GitHub не підмішалися назад. Якщо ні — час лишається свій: при «Об'єднати все» вивчене після копії має перемогти */
+    for(const c of colsOf(data)){ c.id = c.id || uid(); for(const i of c.items) i.id = i.id || uid(); }
+    const up = Math.max(Date.now(), (state.updated||0)+1, (data.updated||0)+1), on = syncLinked(), nx = on ? supersede(data, state, up) : data;
+    state = { songs: nx.songs, decks: nx.decks || [], known: {}, daily: nx.daily || {}, gone: nx.gone || {}, v:2, base: on ? state.base : baseOf(data), saw: (on ? state.saw : seenBy(data)) || undefined, synced: state.synced, updated: up, linked: state.linked };
+    normState(); save();
     go("library");
-  }catch(e){ msg.textContent = "Це не схоже на резервну копію — перевір, що вставлено весь текст."; }
+  }catch(e){ msg.textContent = T("Це не схоже на резервну копію — перевір, що вставлено весь текст."); }
 }
 
 /* ---------- boot ---------- */
 load().then(async ()=>{
   await loadSyncCfg();
   await loadTheme();
+  await loadPrefs();
   render();
   if(syncLinked()) pullRemote(true);
   else if(syncOn() && !hasData(state)) linkRepo().then(renderData); // тут нема чого губити
