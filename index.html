@@ -313,6 +313,34 @@ function ghUrl(get){
 function ghHeaders(){
   return { "Authorization":"Bearer "+sync.token, "Accept":"application/vnd.github+json" };
 }
+/* запит до GitHub; e.net = справді нема зв'язку (а не помилка у відповіді) */
+async function ghFetch(url, opts){
+  try{ return await fetch(url, opts); }
+  catch(e){ const err = new Error("net"); err.net = true; throw err; }
+}
+/* читає progress.json → {status, sha, remote}.
+   Для файлів понад 1 МБ GitHub віддає sha, але порожній content — тоді беремо
+   той самий файл напряму за sha (Git Blobs API, до 100 МБ) */
+async function ghRead(){
+  const res = await ghFetch(ghUrl(true), {headers: ghHeaders()});
+  if(!res.ok) return {status:res.status};
+  const j = await res.json();
+  let text;
+  if(j.content) text = b64dec(j.content);
+  else {
+    const r = await ghFetch("https://api.github.com/repos/"+sync.owner+"/"+sync.repo+"/git/blobs/"+j.sha,
+      {headers: Object.assign(ghHeaders(), {"Accept":"application/vnd.github.raw+json"})});
+    if(!r.ok) throw new Error("GitHub не віддав progress.json (помилка "+r.status+")");
+    text = await r.text();
+  }
+  let remote;
+  try{ remote = JSON.parse(text); }
+  catch(e){ throw new Error("progress.json у репозиторії пошкоджений — не вдалося прочитати"); }
+  return {status:200, sha:j.sha, remote};
+}
+function syncErr(e, netMsg){
+  setSyncMsg(e && e.net ? netMsg : "Помилка синхронізації: "+((e && e.message) || "невідома")+". Прогрес збережений локально");
+}
 function setSyncMsg(m){
   syncMsg = m;
   const el = document.getElementById("sync-status");
@@ -338,19 +366,18 @@ async function pullRemote(silent){
   syncBusy = true;
   if(!silent) setSyncMsg("Перевіряю репозиторій…");
   try{
-    const res = await fetch(ghUrl(true), {headers: ghHeaders()});
+    const res = await ghRead();
     if(res.status===404){
       lastSha = null;
       if(state.songs.length || state.decks.length){ syncBusy=false; await pushRemote(true); return; }
       setSyncMsg("Підключено ✓ (у репозиторії ще немає даних)");
     } else if(res.status===401 || res.status===403){
       setSyncMsg("Помилка доступу — перевір токен і його права (Contents: Read and write)");
-    } else if(!res.ok){
+    } else if(res.status!==200){
       setSyncMsg("GitHub відповів помилкою "+res.status);
     } else {
-      const j = await res.json();
-      lastSha = j.sha;
-      const remote = JSON.parse(b64dec(j.content));
+      lastSha = res.sha;
+      const remote = res.remote;
       if((remote.updated||0) > (state.updated||0)){
         adoptRemote(remote);
         if(backend!=="none") flush();
@@ -362,7 +389,7 @@ async function pullRemote(silent){
         setSyncMsg("Синхронізовано ✓ "+timeStr());
       }
     }
-  }catch(e){ setSyncMsg("Немає зв'язку з GitHub — працюю локально"); }
+  }catch(e){ syncErr(e, "Немає зв'язку з GitHub — працюю локально"); }
   syncBusy = false;
 }
 async function pushRemote(silent){
@@ -371,11 +398,10 @@ async function pushRemote(silent){
   if(!silent) setSyncMsg("Зберігаю в репозиторій…");
   try{
     // беремо актуальний sha, щоб не перетерти чужі зміни
-    const head = await fetch(ghUrl(true), {headers: ghHeaders()});
-    if(head.ok){
-      const j = await head.json();
-      lastSha = j.sha;
-      const remote = JSON.parse(b64dec(j.content));
+    const head = await ghRead();
+    if(head.status===200){
+      lastSha = head.sha;
+      const remote = head.remote;
       if((remote.updated||0) > (state.updated||0)){
         // на сервері новіше — забираємо його замість запису
         adoptRemote(remote);
@@ -387,7 +413,7 @@ async function pushRemote(silent){
     const body = { message:"progress "+new Date().toISOString(), branch:sync.branch,
       content: b64enc(JSON.stringify(state)) };
     if(lastSha) body.sha = lastSha;
-    const res = await fetch(ghUrl(false), {method:"PUT", headers:ghHeaders(), body:JSON.stringify(body)});
+    const res = await ghFetch(ghUrl(false), {method:"PUT", headers:ghHeaders(), body:JSON.stringify(body)});
     if(res.ok){
       const j = await res.json();
       lastSha = j.content.sha;
@@ -395,7 +421,7 @@ async function pushRemote(silent){
     } else if(res.status===401 || res.status===403){
       setSyncMsg("Помилка доступу — перевір токен");
     } else setSyncMsg("Не вдалося записати ("+res.status+") — спробую пізніше");
-  }catch(e){ setSyncMsg("Немає зв'язку з GitHub — зміни збережені локально"); }
+  }catch(e){ syncErr(e, "Немає зв'язку з GitHub — зміни збережені локально"); }
   syncBusy = false;
 }
 function schedulePush(){
@@ -724,7 +750,7 @@ function rLibrary(){
       }
     }
   }
-  html += "</div><div class='footer-note'>Пісні і словник — окремі блоки, але слово, вивчене в одному, зараховується і в іншому. · v1.6</div>";
+  html += "</div><div class='footer-note'>Пісні і словник — окремі блоки, але слово, вивчене в одному, зараховується і в іншому. · v1.7</div>";
   app.innerHTML = html;
 }
 function colCard(s, title, sub){
@@ -1258,7 +1284,7 @@ function rStats(){
   /* блок пісень */
   html += "<h2>🎵 Пісні</h2><div class='card'>"+
     "<div class='list-item'><div class='li-main'>Пісень</div><b>"+state.songs.length+"</b></div>"+
-    "<div class='list-item'><div class='li-main'>Карток / вивчено</div><b>"+sSongs.know+" / "+sSongs.total+"</b></div>";
+    "<div class='list-item'><div class='li-main'>Вивчено / всього карток</div><b>"+sSongs.know+" / "+sSongs.total+"</b></div>";
   for(const s of state.songs){
     const c = counts(s);
     html += "<div class='list-item'><div class='li-main'><div class='li-w'>"+esc(s.title)+"</div></div>"+
@@ -1268,7 +1294,7 @@ function rStats(){
   /* блок словника */
   html += "<h2>📚 Словник</h2><div class='card'>"+
     "<div class='list-item'><div class='li-main'>Блоків</div><b>"+state.decks.length+"</b></div>"+
-    "<div class='list-item'><div class='li-main'>Карток / вивчено</div><b>"+sDecks.know+" / "+sDecks.total+"</b></div>";
+    "<div class='list-item'><div class='li-main'>Вивчено / всього карток</div><b>"+sDecks.know+" / "+sDecks.total+"</b></div>";
   for(const d of state.decks){
     const c = counts(d);
     html += "<div class='list-item'><div class='li-main'><div class='li-w'>"+esc(d.level)+" · "+esc(d.lang)+"</div></div>"+
