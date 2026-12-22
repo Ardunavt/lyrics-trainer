@@ -12,6 +12,10 @@
     --bg:#14161C; --surface:#1E222B; --surface2:#262B36; --line:#323845;
     --text:#ECEDEF; --muted:#9AA0AC;
     --accent:#F2A33C; --green:#5ECB8F; --yellow:#E8B84B; --red:#E2674A;
+    --none:#3A4150; --accent2:var(--accent);
+    --on-accent:#1A1407; --on-green:#06281A; --on-yellow:#2A2008; --on-red:#2B0E07;
+    /* -t = той самий колір, але для тексту (у світлих темах він темніший) */
+    --accent-t:var(--accent); --green-t:var(--green); --yellow-t:var(--yellow); --red-t:var(--red);
     --r:14px;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
@@ -27,12 +31,12 @@
     border-radius:12px; padding:10px 16px; font:inherit; font-weight:700; font-size:14px;
     cursor:pointer; text-align:center;}
   .btn:active{transform:scale(.97);}
-  .btn.primary{background:var(--accent); border-color:var(--accent); color:#1A1407;}
+  .btn.primary{background:var(--accent); border-color:var(--accent); color:var(--on-accent);}
   .btn.ghost{background:transparent;}
   .btn.small{padding:7px 12px; font-size:13px; border-radius:10px;}
-  .btn.green{background:var(--green); border-color:var(--green); color:#06281A;}
-  .btn.yellow{background:var(--yellow); border-color:var(--yellow); color:#2A2008;}
-  .btn.red{background:var(--red); border-color:var(--red); color:#2B0E07;}
+  .btn.green{background:var(--green); border-color:var(--green); color:var(--on-green);}
+  .btn.yellow{background:var(--yellow); border-color:var(--yellow); color:var(--on-yellow);}
+  .btn.red{background:var(--red); border-color:var(--red); color:var(--on-red);}
   .btn.block{width:100%; padding:13px;}
   .row{display:flex; gap:10px;}
   .row .btn{flex:1;}
@@ -43,20 +47,20 @@
   .eq{display:flex; height:8px; border-radius:5px; overflow:hidden; background:var(--surface2); margin-top:12px;}
   .eq i{display:block; height:100%;}
   .eq .g{background:var(--green);} .eq .y{background:var(--yellow);}
-  .eq .r{background:var(--red);} .eq .n{background:#3A4150;}
+  .eq .r{background:var(--red);} .eq .n{background:var(--none);}
   .chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px;}
   .chip{font-size:12px; font-weight:700; padding:3px 9px; border-radius:99px; background:var(--surface2); color:var(--muted);}
-  .chip.g{color:var(--green);} .chip.y{color:var(--yellow);} .chip.r{color:var(--red);}
+  .chip.g{color:var(--green-t);} .chip.y{color:var(--yellow-t);} .chip.r{color:var(--red-t);}
   textarea{width:100%; min-height:170px; background:var(--surface); color:var(--text);
     border:1px solid var(--line); border-radius:var(--r); padding:12px; font-family:monospace; font-size:13px; resize:vertical;}
-  textarea:focus, input:focus{outline:2px solid var(--accent); outline-offset:-1px;}
+  textarea:focus, input:focus{outline:2px solid var(--accent2); outline-offset:-1px;}
   .field{width:100%; margin-bottom:8px; background:var(--surface2); color:var(--text);
     border:1px solid var(--line); border-radius:10px; padding:10px; font:inherit;}
   pre{background:var(--surface); border:1px solid var(--line); border-radius:var(--r);
     padding:12px; font-size:12px; overflow-x:auto; color:var(--muted); white-space:pre-wrap;}
   .study{min-height:330px; display:flex; flex-direction:column; justify-content:space-between;}
   .word{font-size:30px; font-weight:800; margin:8px 0 4px; overflow-wrap:anywhere;}
-  .trans{font-size:21px; font-weight:700; color:var(--accent); margin:6px 0; overflow-wrap:anywhere;}
+  .trans{font-size:21px; font-weight:700; color:var(--accent-t); margin:6px 0; overflow-wrap:anywhere;}
   .ctx{color:var(--muted); font-size:14px; font-style:italic; margin-top:10px;}
   .ctx b{color:var(--text); font-style:normal;}
   .tag{display:inline-block; font-size:11px; font-weight:800; letter-spacing:.5px;
@@ -68,33 +72,103 @@
   .list-item:last-child{border-bottom:none;}
   .dot{width:9px; height:9px; border-radius:50%; flex-shrink:0;}
   .dot.g{background:var(--green);} .dot.y{background:var(--yellow);}
-  .dot.r{background:var(--red);} .dot.n{background:#3A4150;}
+  .dot.r{background:var(--red);} .dot.n{background:var(--none);}
   .li-main{flex:1; min-width:0;}
   .li-w{font-weight:700;}
   .li-t{color:var(--muted); font-size:13px;}
   .del-x{background:transparent; border:1px solid var(--line); color:var(--muted);
     border-radius:8px; padding:4px 10px; font:inherit; font-size:12px; font-weight:700;
     cursor:pointer; flex-shrink:0; white-space:nowrap;}
-  .del-x.armed{border-color:var(--red); color:var(--red);}
+  .del-x.armed{border-color:var(--red); color:var(--red-t);}
   .spk{background:transparent; border:none; font-size:19px; cursor:pointer; padding:0 4px; vertical-align:middle;}
   .tabs{display:flex; gap:8px; margin:14px 0;}
   .tab{flex:1; text-align:center; padding:9px; border-radius:10px; background:var(--surface);
     border:1px solid var(--line); font-weight:700; font-size:14px; cursor:pointer; color:var(--muted);}
-  .tab.active{background:var(--surface2); color:var(--text); border-color:var(--accent);}
+  .tab.active{background:var(--surface2); color:var(--text); border-color:var(--accent2);}
   .tabs.wrap{flex-wrap:wrap;}
   .tabs.wrap .tab{flex:1 1 30%; padding:8px 6px; font-size:13px;}
   .opt{display:block; width:100%; text-align:left; margin-bottom:8px;}
-  .opt.correct{background:var(--green); border-color:var(--green); color:#06281A;}
-  .opt.wrong{background:var(--red); border-color:var(--red); color:#2B0E07;}
-  .bignum{font-size:42px; font-weight:800; color:var(--accent);}
+  .opt.correct{background:var(--green); border-color:var(--green); color:var(--on-green);}
+  .opt.wrong{background:var(--red); border-color:var(--red); color:var(--on-red);}
+  .bignum{font-size:42px; font-weight:800; color:var(--accent-t);}
   .center{text-align:center;}
-  .notice{font-size:13px; color:var(--yellow); margin-bottom:12px;}
+  .notice{font-size:13px; color:var(--yellow-t); margin-bottom:12px;}
+  .topbtns{display:flex; gap:8px; flex-shrink:0;}
+  .themes{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:14px 0 12px;}
+  .theme{background:transparent; border:1px solid var(--line); border-radius:10px; padding:4px 4px 5px;
+    font:inherit; font-size:12px; font-weight:700; color:var(--muted); cursor:pointer;}
+  .theme .sw{display:flex; height:34px; border-radius:7px; overflow:hidden; margin-bottom:4px;}
+  .theme .sw i{flex:1;}
+  .theme.sel, .btn.sel{box-shadow:0 0 0 2px var(--accent2); border-color:transparent; color:var(--text);}
+  @media (max-width:430px){ .topbtns .lbl{display:none;} }
   .footer-note{color:var(--muted); font-size:12px; text-align:center; margin-top:28px;}
   @media (prefers-reduced-motion: no-preference){
     .card{animation:pop .18s ease;}
     @keyframes pop{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
   }
 </style>
+<script>
+"use strict";
+/* ---------- теми оформлення ----------
+   Кольори — з книжки Сандзо Вади «A Dictionary of Color Combinations» (id = номер комбінації);
+   дані: github.com/mattdesl/dictionary-of-colour-combinations (MIT).
+   d / l — готові палітри для темного і світлого фону в порядку THEME_VARS; контраст тексту перевірено.
+   Стандартна тема на темному фоні — це просто :root у CSS, тому d у неї нема. */
+const THEME_VARS = "bg surface surface2 line text muted none accent accent-t accent2 on-accent green green-t on-green yellow yellow-t on-yellow red red-t on-red".split(" ");
+const THEMES = [
+  {id:"std", l:"eff0f2 fbfbfc e5e6e8 ccced0 14161c 63666d b0b1b3 f2a33c 905a05 cc8106 231100 2f9e68 087447 001c0d dfa826 846000 201400 c8452b ba371d fef9f7"},
+  {id:"126", c:[["Ivory Buff","#ebd3a2"],["Yellow Ocher","#e2b540"],["Deep Lyons Blue","#1c4286"]],
+   d:"182b4b 293852 33435d 43536f f6eedc b9b09f 51617d ebd3a2 ebd3a2 e2b540 1f1400 5ecb8f 5ecb8f 001c0c e8b84b e8b84b 1f1400 e2674a fe9278 290c06",
+   l:"faefd8 fffbf3 f2e5cb d9ccb2 1d2b44 5b667b bab09b 1c4286 1c4286 b38900 f8fafe 2f9e68 087447 001c0d dfa826 846000 201400 c8452b ba371d fef9f7"},
+  {id:"155", c:[["Jasper Red","#eb5324"],["Benzol Green","#00978d"],["Deep Indigo","#051230"]],
+   d:"051230 131f37 1c2942 2b3853 ffe9e3 b3a09a 374561 1fa9a6 1fa9a6 eb5324 001b1a 5ecb8f 5ecb8f 001c0c e8b84b e8b84b 1f1400 e2674a e66a4d 290c06",
+   l:"ffebe6 fefaf9 feded5 e5c6bc 08132a 5b667b c4aba3 00978d 08726b eb5324 001b19 2f9e68 087447 001c0d dfa826 846000 201400 c8452b ba371d fef9f7"},
+  {id:"166", c:[["Grenadine Pink","#f48067"],["Naples Yellow","#fbe6a0"],["Deep Slate Green","#112f2c"]],
+   d:"112f2c 1e3c39 294643 395753 f4efdc b3ae9c 466561 f48067 fbe6a0 fbe6a0 290c06 5ecb8f 5ecb8f 001c0c e8b84b e8b84b 1f1400 e2674a fe9278 290c06",
+   l:"f7f0d9 fefbf3 eee6cb d6ceb2 112f2c 4f6d69 b8b19b f48067 1f6058 112f2c 290c06 2f9e68 087447 001c0d dfa826 846000 201400 c8452b ba371d fef9f7"},
+  {id:"170", c:[["Rosolanc Purple","#b73f74"],["Orange Yellow","#fcb315"],["Red Violet","#59256a"]],
+   d:"382041 423049 4d3a54 5e4a65 f8eddc b6ac9d 6c5874 cf5589 ff89b7 fcb315 270b17 5ecb8f 5ecb8f 001c0c e8b84b e8b84b 1f1400 e2674a fe9278 290c06",
+   l:"fceed9 fefbf5 f4e4cb dccbb2 35233c 6e6074 bcaf9b b73f74 b0396e c0880a fef8fa 2f9e68 087447 001c0d dfa826 846000 201400 c8452b ba371d fef9f7"},
+  {id:"189", c:[["Lemon Yellow","#f8ed43"],["Deep Slate Olive","#253122"],["Venice Green","#62c6bf"]],
+   d:"253122 313e2e 3c4839 4c5948 f0f0dd b2b3a0 596756 62c6bf 62c6bf f8ed43 001b19 5ecb8f 5ecb8f 001c0c e8b84b e8b84b 1f1400 e2674a fe977e 290c06",
+   l:"f1f1e4 fbfbf7 e8e7d8 cfcfbf 232f20 5d6b59 b2b2a5 62c6bf 08746f 253122 001b19 2f9e68 087447 001c0d dfa826 846000 201400 c8452b ba371d fef9f7"},
+  {id:"263", c:[["Burnt Sienna","#ae5224"],["Pinkish Cinnamon","#eeb480"],["Turquoise Green","#b5decc"],["Slate Color","#34454c"]],
+   d:"1e2e35 2a3b42 34454c 44565d e0f4eb a0b3aa 52646b eeb480 b5decc c96a3e 251000 5ecb8f 5ecb8f 001c0c e8b84b e8b84b 1f1400 e2674a fe9278 290c06",
+   l:"ddf7eb f4fef9 d0efe1 b7d6c8 1e2e35 576971 9fb8ad ae5224 a74c1d 34454c fef9f7 2f9e68 067849 001c0d dfa826 846000 201400 c8452b ba371d fef9f7"},
+  {id:"271", c:[["Pomegranite Purple","#b71f57"],["Cobalt Green","#96d1aa"],["Green Blue","#099197"],["Deep Slate Green","#112f2c"]],
+   d:"112f2c 1e3c39 294643 395753 e2f4e7 a2b3a7 466561 de4976 fe88a4 96d1aa 280b12 5ecb8f 5ecb8f 001c0c e8b84b e8b84b 1f1400 e2674a fe9278 290c06",
+   l:"e0f7e7 f6fdf8 d4eedc bbd6c3 112f2c 4f6d69 a2b7a8 b71f57 b71f57 099197 fef8f9 2f9e68 067849 001c0d dfa826 846000 201400 c8452b ba371d fef9f7"},
+  {id:"276", c:[["Eosine Pink","#f37f94"],["Seashell Pink","#fdd4bd"],["Yellow Green","#afd472"],["Black","#111314"]],
+   d:"111314 1c1e1f 262829 353738 fdeae0 b2a197 424445 f37f94 f37f94 afd472 280b11 5ecb8f 5ecb8f 001c0c e8b84b e8b84b 1f1400 e2674a e66a4d 290c06",
+   l:"feece3 fefaf8 fbe0d1 e3c7b8 111314 646668 c3ac9f f37f94 a83f6b 789a38 280b11 2f9e68 087447 001c0d dfa826 846000 201400 c8452b ba371d fef9f7"},
+  {id:"307", c:[["Carmine","#cc1236"],["Grayish Lavender - A","#b5b1d8"],["Aconite Violet","#a36aa5"],["Cotinga Purple","#501345"]],
+   d:"45233d 4e3348 5a3e53 6b4e63 eeecff b7b5c7 795c72 b5b1d8 b5b1d8 f44656 16112b 5ecb8f 5ecb8f 001c0c e8b84b e8b84b 1f1400 e2674a ff9c84 290c06",
+   l:"efeefd fbfbfe e5e3fe cdcae6 3b2135 735f6e b0aec5 a36aa5 8a538c cc1236 210d22 2f9e68 087447 001c0d dfa826 846000 201400 c8452b ba371d fef9f7"},
+  {id:"321", c:[["Light Brown Drab","#b59392"],["Sulpher Yellow","#f5ecc2"],["Deep Slate Olive","#253122"],["Salvia Blue","#97acc8"]],
+   d:"253122 313e2e 3c4839 4c5948 f3efdc b9b5a2 596756 97acc8 a0b5d2 b59392 06162b 5ecb8f 5ecb8f 001c0c e8b84b e8b84b 1f1400 e2674a fe977e 290c06",
+   l:"f6f1d9 fdfbf3 ede7cb d4ceb2 232f20 5d6b59 b6b29b 97acc8 546780 ac8a89 06162b 2f9e68 087447 001c0d dfa826 846000 201400 c8452b ba371d fef9f7"},
+  {id:"344", c:[["Cinnamon Buff","#fdc57e"],["Deep Lyons Blue","#1c4286"],["Aconite Violet","#a36aa5"],["Black","#111314"]],
+   d:"111314 1c1e1f 262829 353738 f9ecdd afa294 424445 b57cb7 b57cb7 fdc57e 210d22 5ecb8f 5ecb8f 001c0c e8b84b e8b84b 1f1400 e2674a e66a4d 290c06",
+   l:"feedd9 fffaf5 f6e3cc decab3 111314 646668 beae9b a36aa5 8a538c 1c4286 210d22 2f9e68 087447 001c0d dfa826 846000 201400 c8452b ba371d fef9f7"},
+  {id:"345", c:[["Hay's Russet","#793327"],["Nile Blue","#bce4e5"],["Venice Green","#62c6bf"],["Blue Violet","#6450a1"]],
+   d:"461d16 4e2e27 5a3831 6b4841 dcf4f5 9cb3b3 7a564f 8673c8 b4a2fa 62c6bf 17112a 5ecb8f 5ecb8f 001c0c e8b84b e8b84b 1f1400 e2674a fe9278 290c06",
+   l:"d8f7f8 f3fefe cbeeef b2d6d7 41211b 7c625d 9ab8b8 6450a1 6450a1 37a099 faf9fe 2f9e68 087447 001c0d dfa826 846000 201400 c8452b ba371d fef9f7"}
+];
+const TKEY = "lyrics-trainer-theme"; // лише на цьому пристрої, у progress.json не потрапляє
+let theme = { id:"std", mode:"dark" };
+function setTheme(t){
+  theme = { id: t && THEMES.some(x=>x.id===t.id) ? t.id : "std", mode: t && t.mode==="light" ? "light" : "dark" };
+  const th = THEMES.find(x=>x.id===theme.id);
+  const pal = theme.mode==="light" ? th.l : th.d;
+  const root = document.documentElement, cols = pal ? pal.split(" ") : null;
+  THEME_VARS.forEach((k,i)=> cols ? root.style.setProperty("--"+k, "#"+cols[i]) : root.style.removeProperty("--"+k));
+  root.style.colorScheme = cols ? theme.mode : "";
+  const meta = document.querySelector("meta[name=theme-color]");
+  if(meta) meta.content = cols ? "#"+cols[0] : "#14161C";
+}
+/* цей скрипт стоїть у <head>, щоб сторінка не блимала стандартною темою, поки вантажиться решта */
+try{ setTheme(JSON.parse(localStorage.getItem(TKEY))); }catch(e){}
+</script>
 </head>
 <body>
 <div id="app"></div>
@@ -108,6 +182,53 @@ let session = null;
 let storageOk = false;
 let backend = "none"; // "claude" | "local" | "none"
 const KEY = "lyrics-trainer-data";
+
+/* ---------- теми: вибір і збереження (самі палітри і setTheme — у <head>) ---------- */
+async function loadTheme(){
+  if(backend!=="claude") return;
+  try{ const r = await window.storage.get(TKEY); if(r && r.value) setTheme(JSON.parse(r.value)); }catch(e){}
+}
+function saveTheme(){
+  const v = JSON.stringify(theme);
+  try{
+    if(backend==="claude") window.storage.set(TKEY, v).catch(()=>{});
+    else localStorage.setItem(TKEY, v);
+  }catch(e){}
+}
+function pickTheme(id, mode){
+  setTheme({ id: id || theme.id, mode: mode || theme.mode });
+  saveTheme();
+  const box = document.getElementById("theme-box");
+  if(!box) return;
+  /* перемальовуємо лише цей блок, щоб екран не стрибав угору; фокус повертаємо на ту саму кнопку */
+  const i = [...box.querySelectorAll("button")].indexOf(document.activeElement);
+  box.innerHTML = themeBox();
+  if(i >= 0) box.querySelectorAll("button")[i].focus({preventScroll:true});
+}
+function randomTheme(){
+  const ids = THEMES.map(t=>t.id).filter(id=>id!=="std" && id!==theme.id);
+  pickTheme(ids[Math.floor(Math.random()*ids.length)]);
+}
+function themeBox(){
+  const cur = THEMES.find(t=>t.id===theme.id);
+  const modeTab = (m, label) => "<button class='tab "+(theme.mode===m?"active":"")+"' style='font-family:inherit' aria-pressed='"+(theme.mode===m)+"' onclick=\"pickTheme('','"+m+"')\">"+label+"</button>";
+  let html = "<div class='row'>"+
+    "<button class='btn small"+(theme.id==="std"?" sel":"")+"' aria-pressed='"+(theme.id==="std")+"' onclick=\"pickTheme('std')\">Стандартна</button>"+
+    "<button class='btn small' onclick='randomTheme()'>🎲 Випадкова</button></div>"+
+    "<div class='themes'>";
+  for(const t of THEMES){
+    if(!t.c) continue;
+    html += "<button class='theme"+(t.id===theme.id?" sel":"")+"' aria-pressed='"+(t.id===theme.id)+"' "+
+      "aria-label='Тема №"+t.id+": "+t.c.map(c=>esc(c[0])).join(", ").replace(/'/g,"&#39;")+"' onclick=\"pickTheme('"+t.id+"')\">"+
+      "<span class='sw'>"+t.c.map(c=>"<i style='background:"+c[1]+"'></i>").join("")+"</span>№"+t.id+"</button>";
+  }
+  html += "</div><div class='sub'>"+(cur.c
+      ? "<b style='color:var(--text)'>№"+cur.id+"</b> · "+cur.c.map(c=>esc(c[0])).join(" · ")
+      : "<b style='color:var(--text)'>Стандартна</b> · рідні кольори тренажера")+"</div>"+
+    "<div class='tabs' style='margin:12px 0 10px'>"+modeTab("dark","🌙 Темний фон")+modeTab("light","☀️ Світлий фон")+"</div>"+
+    "<div class='sub'>Номери — комбінації з книжки Сандзо Вади «A Dictionary of Color Combinations». Тема зберігається лише на цьому пристрої.</div>";
+  return html;
+}
 
 /* мова → код озвучки (Web Speech API) */
 const LANG_CODES = {
@@ -223,11 +344,11 @@ function showSaveNote(text, autohide){
     el.id = "savenote";
     el.style.cssText = "position:sticky;bottom:10px;margin:10px auto 0;max-width:560px;"+
       "background:var(--surface2);border:1px solid var(--line);border-radius:10px;"+
-      "padding:8px 12px;font-size:13px;color:var(--yellow);text-align:center;z-index:9";
+      "padding:8px 12px;font-size:13px;color:var(--yellow-t);text-align:center;z-index:9";
     document.body.appendChild(el);
   }
   el.textContent = text;
-  el.style.color = autohide ? "var(--green)" : "var(--yellow)";
+  el.style.color = autohide ? "var(--green-t)" : "var(--yellow-t)";
   el.style.display = "block";
   if(autohide) setTimeout(()=>{ el.style.display = "none"; }, 2500);
 }
@@ -486,9 +607,9 @@ function armConfirm(btn, fn){
     btn.dataset.label = btn.textContent;
     btn.textContent = "Точно? (натисни ще раз)";
     btn.style.background = "var(--red)";
-    btn.style.color = "#2B0E07";
+    btn.style.color = "var(--on-red)";
     setTimeout(()=>{ if(btn.isConnected && btn.dataset.armed){ delete btn.dataset.armed;
-      btn.textContent = btn.dataset.label; btn.style.background="transparent"; btn.style.color="var(--red)"; } }, 3000);
+      btn.textContent = btn.dataset.label; btn.style.background="transparent"; btn.style.color="var(--red-t)"; } }, 3000);
     return;
   }
   fn();
@@ -689,12 +810,14 @@ function render(){
   if(view.screen==="study") return rStudy();
   if(view.screen==="test") return rTest();
   if(view.screen==="stats") return rStats();
+  if(view.screen==="settings") return rSettings();
 }
 
 function rLibrary(){
   if(!view.home) view.home = "songs";
   let html = "<div class='topbar'><h1>Пісенний тренажер</h1>"+
-    "<button class='btn small ghost' onclick=\"go('stats')\">Статистика</button></div>";
+    "<div class='topbtns'><button class='btn small ghost' aria-label='Статистика' onclick=\"go('stats')\">📊<span class='lbl'>Статистика</span></button>"+
+    "<button class='btn small ghost' aria-label='Налаштування' title='Налаштування' onclick=\"go('settings')\">⚙️</button></div></div>";
   if(!storageOk) html += "<div class='notice'>Сховище недоступне — дані живуть лише до закриття сторінки.</div>";
   const today = state.daily[dayKey()]||0;
   const stk = streakDays();
@@ -750,7 +873,7 @@ function rLibrary(){
       }
     }
   }
-  html += "</div><div class='footer-note'>Пісні і словник — окремі блоки, але слово, вивчене в одному, зараховується і в іншому. · v1.7</div>";
+  html += "</div><div class='footer-note'>Пісні і словник — окремі блоки, але слово, вивчене в одному, зараховується і в іншому. · v1.8</div>";
   app.innerHTML = html;
 }
 function colCard(s, title, sub){
@@ -988,8 +1111,8 @@ function rSong(){
     html += "</div>";
   }
   html += "<div class='row' style='margin-top:4px'>"+
-    "<button class='btn small' style='background:transparent;border-color:var(--red);color:var(--red)' onclick='resetSong(this)'>Скинути прогрес</button>"+
-    "<button class='btn small' style='background:transparent;border-color:var(--red);color:var(--red)' onclick='delSong(this)'>"+(isDeck?"Видалити блок":"Видалити пісню")+"</button></div>";
+    "<button class='btn small' style='background:transparent;border-color:var(--red);color:var(--red-t)' onclick='resetSong(this)'>Скинути прогрес</button>"+
+    "<button class='btn small' style='background:transparent;border-color:var(--red);color:var(--red-t)' onclick='delSong(this)'>"+(isDeck?"Видалити блок":"Видалити пісню")+"</button></div>";
   app.innerHTML = html;
 }
 function delItem(id, btn){
@@ -1185,7 +1308,7 @@ function rTest(){
   let html = "<div class='card study'><div>"+
     "<div class='progressline' style='display:flex;justify-content:space-between;align-items:center'>"+
     "<span>Тест · "+(session.idx+1)+" з "+session.qs.length+
-    (answered>0?" · <span style='color:var(--green)'>✓"+session.score+"</span>"+(wrongSoFar>0?" <span style='color:var(--red)'>✗"+wrongSoFar+"</span>":""):"")+"</span>"+
+    (answered>0?" · <span style='color:var(--green-t)'>✓"+session.score+"</span>"+(wrongSoFar>0?" <span style='color:var(--red-t)'>✗"+wrongSoFar+"</span>":""):"")+"</span>"+
     "<button class='btn small ghost' onclick='exitTest()'>На сьогодні досить</button></div>"+
     kindTag(q.it)+posTag(q.it)+"<div class='word'>"+wordDisp(q.it)+" <button class='spk' onclick='speakTest()'>🔊</button></div>"+
     (q.it.tr?"<div style='color:var(--muted);font-size:15px;margin-bottom:4px'>["+esc(q.it.tr)+"]</div>":"")+
@@ -1229,8 +1352,8 @@ function exitTest(){
     "<div class='bignum'>"+correct+"/"+answered+"</div>"+
     "<h2>Тест зупинено</h2>"+
     "<div class='card' style='text-align:left;margin:12px 0'>"+
-    "<div class='list-item'><div class='li-main'>Правильно</div><b style='color:var(--green)'>"+correct+"</b></div>"+
-    "<div class='list-item'><div class='li-main'>Помилок (відкочено назад)</div><b style='color:var(--red)'>"+wrong+"</b></div>"+
+    "<div class='list-item'><div class='li-main'>Правильно</div><b style='color:var(--green-t)'>"+correct+"</b></div>"+
+    "<div class='list-item'><div class='li-main'>Помилок (відкочено назад)</div><b style='color:var(--red-t)'>"+wrong+"</b></div>"+
     "<div class='list-item'><div class='li-main'>Не дійшло черги</div><b style='color:var(--muted)'>"+skipped+"</b></div>"+
     "</div>"+
     (wrong>0?"<p class='sub'>Слова з помилками вже відкочено — прожени «Вчити» щоб надолужити.</p>":"")+
@@ -1301,7 +1424,15 @@ function rStats(){
       "<span class='sub'>"+c.know+" / "+c.total+"</span></div>";
   }
   html += "</div>";
-  html += "<h2>Синхронізація з GitHub</h2>"+
+  app.innerHTML = html;
+}
+
+/* ---------- налаштування ---------- */
+function rSettings(){
+  let html = "<div class='topbar'><h1>Налаштування</h1>"+
+    "<button class='btn small ghost' onclick=\"go('library')\">← Назад</button></div>"+
+    "<h2 style='margin-top:0'>🎨 Тема</h2><div class='card' id='theme-box'>"+themeBox()+"</div>";
+  html += "<h2>☁️ Синхронізація з GitHub</h2>"+
     "<div class='card'>"+
     "<p class='sub' style='margin-top:0'>Прогрес зберігатиметься у файл progress.json твого репозиторію і підтягуватиметься на всіх пристроях.</p>"+
     "<input id='gh-owner' class='field' placeholder='Нік на GitHub' value='"+esc(sync.owner)+"'>"+
@@ -1311,11 +1442,11 @@ function rStats(){
     "<button class='btn primary' onclick='connectSync()'>"+(syncOn()?"Оновити й перевірити":"Підключити")+"</button>"+
     (syncOn()?"<button class='btn' onclick='syncNow()'>Синхронізувати зараз</button>":"")+
     "</div>"+
-    (syncOn()?"<button class='btn small block' style='margin-top:8px;background:transparent;border-color:var(--red);color:var(--red)' onclick='disconnectSync(this)'>Вимкнути синхронізацію</button>":"")+
+    (syncOn()?"<button class='btn small block' style='margin-top:8px;background:transparent;border-color:var(--red);color:var(--red-t)' onclick='disconnectSync(this)'>Вимкнути синхронізацію</button>":"")+
     "<div id='sync-status' class='sub' style='margin-top:10px'>"+esc(syncMsg || (syncOn()?"Підключено до "+sync.owner+"/"+sync.repo:"Не підключено"))+"</div>"+
     "<p class='sub' style='margin-top:8px'>Токен зберігається лише на цьому пристрої і не потрапляє в експорт чи репозиторій. На кожному новому пристрої його треба ввести один раз.</p>"+
     "</div>";
-  html += "<h2>Резервна копія</h2>"+
+  html += "<h2>💾 Резервна копія</h2>"+
     "<p class='sub'>Експортуй дані перед оновленням додатку або для перенесення на інший пристрій.</p>"+
     "<div class='row'>"+
     "<button class='btn small' onclick='exportData()'>Експорт</button>"+
@@ -1324,8 +1455,8 @@ function rStats(){
     "<textarea id='backup-ta' placeholder='Встав сюди збережену копію...'></textarea>"+
     "<div id='backup-msg' class='notice'></div>"+
     "<button class='btn primary block' onclick='importData()'>Відновити з копії</button></div>";
-  html += "<h2>Небезпечна зона</h2>"+
-    "<button class='btn small block' style='background:transparent;border-color:var(--red);color:var(--red)' onclick='resetAll(this)'>Скинути весь прогрес</button>"+
+  html += "<h2>⚠️ Небезпечна зона</h2>"+
+    "<button class='btn small block' style='background:transparent;border-color:var(--red);color:var(--red-t)' onclick='resetAll(this)'>Скинути весь прогрес</button>"+
     "<p class='sub' style='margin-top:6px'>Пісні та блоки словника залишаться, але всі картки стануть «новими», а словник вивчених слів очиститься.</p>";
   app.innerHTML = html;
 }
@@ -1343,7 +1474,11 @@ function connectSync(){
   saveSyncCfg();
   if(!syncOn()){ setSyncMsg("Заповни всі три поля."); return; }
   setSyncMsg("Перевіряю доступ…");
-  pullRemote(false).then(()=>{ go("stats"); });
+  pullRemote(false).then(()=>{
+    if(view.screen!=="settings") return;
+    go("settings");
+    document.getElementById("sync-status").scrollIntoView({block:"center"}); // щоб було видно результат
+  });
 }
 function syncNow(){
   clearTimeout(pushT);
@@ -1353,7 +1488,7 @@ function disconnectSync(btn){
   armConfirm(btn, ()=>{
     sync = { owner:"", repo:"", token:"", branch:"main", path:"progress.json" };
     lastSha = null; saveSyncCfg(); setSyncMsg("");
-    go("stats");
+    go("settings");
   });
 }
 function exportData(){
@@ -1384,6 +1519,7 @@ function importData(){
 /* ---------- boot ---------- */
 load().then(async ()=>{
   await loadSyncCfg();
+  await loadTheme();
   render();
   if(syncOn()) pullRemote(true);
 });
