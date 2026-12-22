@@ -176,7 +176,7 @@ try{ setTheme(JSON.parse(localStorage.getItem(TKEY))); }catch(e){}
 "use strict";
 
 /* ---------- state & storage ---------- */
-let state = { songs: [], decks: [], known: {}, daily: {} };
+let state = { songs: [], decks: [], known: {}, daily: {}, linked: "" };
 let view = { screen: "library", home: "songs", songId: null, tab: "word" };
 let session = null;
 let storageOk = false;
@@ -274,7 +274,7 @@ function normState(){
     }
   }
   /* якщо чистка щось прибрала — позначаємо стан новішим, щоб він запушився */
-  if(dedupeDecks() > 0) state.updated = Date.now();
+  if(dedupeDecks() > 0) touch();
 }
 const allCols = () => state.songs.concat(state.decks);
 /* пісні і словник — окремі навчальні блоки; scope вибирає один з них */
@@ -299,9 +299,46 @@ async function load(){
   }catch(e){ backend = "none"; storageOk = false; }
   normState();
 }
+/* дані замінились посеред тренування: далі працюємо з тими самими картками, але з нових даних */
+function rebind(){
+  if(!session) return;
+  const m = new Map();
+  for(const c of allCols()) for(const it of c.items) if(it.id) m.set(it.id, it);
+  const fresh = it => { const x = m.get(it.id); return x && x.text===it.text && x.t===it.t ? x : it; };
+  if(session.queue) session.queue = session.queue.map(fresh);
+  if(session.qs) for(const q of session.qs) q.it = fresh(q.it);
+}
+/* сайт може бути відкритий у двох вкладках: беремо зі сховища те, що записала інша.
+   any = навіть якщо там старіший час (в іншій вкладці взяли дані з GitHub) */
+function takeStored(any){
+  if(backend!=="local") return false;
+  try{
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if(!s || !Array.isArray(s.songs) || (!any && (s.updated||0) < (state.updated||0))) return false;
+    if(s.updated===state.updated && s.linked===state.linked) return false;
+    state = s; normState(); rebind();
+  }catch(e){ return false; }
+  if(pendingLink && syncLinked()){ // на «Які дані залишити?» уже відповіли в іншій вкладці
+    pendingLink = null; setSyncMsg("");
+    if(view.screen==="settings") go("settings");
+  }
+  return true;
+}
+window.addEventListener("storage", e=>{
+  if(e.key===SKEY){
+    const was = syncOn();
+    loadSyncCfg();
+    if(!was && state.linked===undefined) state.linked = "";
+  }
+  else if(e.key===KEY && takeStored(!unsaved)) renderData();
+});
+let unsaved = false; // є зміни, яких ще нема у сховищі
 let saveT = null, saving = false, dirty = false, failNote = false;
+/* час зміни ніколи не йде назад: якщо годинник іншого пристрою поспішає, наші новіші зміни все одно новіші */
+function touch(){ state.updated = Math.max(Date.now(), (state.updated||0)+1); }
 function save(){
-  state.updated = Date.now();
+  touch();
+  unsaved = true;
   schedulePush();
   if(!storageOk) return;
   clearTimeout(saveT);
@@ -313,7 +350,7 @@ async function flush(){
   const payload = JSON.stringify(state);
   let ok = false;
   if(backend === "local"){
-    try{ localStorage.setItem(KEY, payload); ok = true; }catch(e){}
+    try{ localStorage.setItem(KEY, payload); ok = true; unsaved = false; }catch(e){}
     saving = false;
     if(!ok) showSaveNote("Не вдалося зберегти у сховище браузера");
     else if(dirty){ dirty = false; flush(); }
@@ -406,6 +443,48 @@ const SKEY = "lyrics-trainer-sync";
 let sync = { owner:"", repo:"", token:"", branch:"main", path:"progress.json" };
 let syncBusy = false, syncMsg = "", lastSha = null, pushT = null;
 const syncOn = () => !!(sync.owner && sync.repo && sync.token);
+/* syncOn = поля заповнені; syncLinked = дані цього пристрою вже узгоджені з цим репозиторієм.
+   Позначка state.linked зберігається разом із самим прогресом (одним записом) і ставиться лише після
+   вдалого читання чи запису. Поки її нема, сам сайт нічого не читає і не пише: інакше новий пристрій
+   затер би прогрес на GitHub лише тому, що його дані «новіші».
+   undefined = дані з версій до 1.9: довіряємо, але при першому читанні перевіряємо (див. foreign) */
+const linkId = () => (sync.owner+"/"+sync.repo).toLowerCase();
+const syncLinked = () => syncOn() && (state.linked===linkId() || state.linked===undefined);
+const hasData = s => !!(s && ((s.songs && s.songs.length) || (s.decks && s.decks.length)));
+let pendingLink = null; // прогрес із GitHub, поки людина обирає, які дані залишити
+/* у progress.json і резервну копію позначка не потрапляє */
+const stateText = () => JSON.stringify(Object.assign({}, state, {linked: undefined}));
+/* позначки ще нема (дані з 1.8 або підключали порожнє до порожнього): дані чужі, якщо вони є лише
+   з одного боку або нема жодної спільної пісні чи блока */
+function foreign(remote){
+  if(state.linked!==undefined) return false;
+  if(!hasData(state) || !hasData(remote)) return hasData(state)!==hasData(remote);
+  const ids = new Set((remote.songs||[]).concat(remote.decks||[]).map(c=>c.id));
+  return !allCols().some(c=>ids.has(c.id));
+}
+/* чужі дані узгоджуємо так само, як при першому підключенні */
+async function relink(){
+  state.linked = "";
+  syncBusy = false;
+  await linkRepo();
+  showSyncResult();
+}
+function askLink(remote){
+  state.linked = "";
+  pendingLink = remote;
+  setSyncMsg("Дані є і на GitHub, і на цьому пристрої — обери, які залишити.");
+}
+/* позначку зберігаємо одразу, щоб вона не загубилась до наступної зміни */
+function markLinked(id){
+  if(!hasData(state) || state.linked===id) return;
+  state.linked = id;
+  if(backend!=="none") flush();
+}
+/* після зміни даних оновлюємо лише екрани, що їх показують: не стираємо вставлений текст і не рвемо тренування */
+function renderData(){
+  if(["library","song","stats"].includes(view.screen)) render();
+  else if(view.screen==="dictimport") updateDictHint();
+}
 
 const b64enc = s => btoa(unescape(encodeURIComponent(s)));
 const b64dec = s => decodeURIComponent(escape(atob(s.replace(/\n/g,""))));
@@ -471,23 +550,24 @@ function adoptRemote(remote){
   const localDecks = state.decks || [];
   const localDaily = state.daily || {};
   state = { songs: remote.songs||[], decks: remote.decks, known: remote.known||{},
-    daily: remote.daily||{}, updated: remote.updated };
+    daily: remote.daily||{}, updated: remote.updated, linked: hasData(remote) ? linkId() : undefined };
   /* захист: якщо запис у репозиторії зробила стара версія сайту (взагалі без поля decks),
      не даємо їй стерти локальний словник — повертаємо свій і одразу пушимо назад */
   if(!Array.isArray(state.decks)){
     state.decks = localDecks;
-    if(localDecks.length){ state.updated = Date.now(); schedulePush(); }
+    if(localDecks.length){ touch(); schedulePush(); }
   }
   for(const k in localDaily) state.daily[k] = Math.max(state.daily[k]||0, localDaily[k]);
-  normState(); rebuildKnown();
+  normState(); rebuildKnown(); rebind();
 }
 async function pullRemote(silent){
-  if(!syncOn() || syncBusy) return;
-  if(silent && session) return; // не смикаємо дані посеред тренування
+  if(!syncLinked() || syncBusy) return;
   syncBusy = true;
+  const id = linkId();
   if(!silent) setSyncMsg("Перевіряю репозиторій…");
   try{
     const res = await ghRead();
+    if(id!==linkId() || !syncLinked()){ syncBusy = false; return; } // поки чекали, синхронізацію змінили чи вимкнули
     if(res.status===404){
       lastSha = null;
       if(state.songs.length || state.decks.length){ syncBusy=false; await pushRemote(true); return; }
@@ -499,71 +579,82 @@ async function pullRemote(silent){
     } else {
       lastSha = res.sha;
       const remote = res.remote;
+      if(foreign(remote)){ await relink(); return; }
       if((remote.updated||0) > (state.updated||0)){
         adoptRemote(remote);
         if(backend!=="none") flush();
-        render();
+        renderData();
         setSyncMsg("Підтягнуто свіжіший прогрес з репозиторію ✓ "+timeStr());
       } else if((state.updated||0) > (remote.updated||0)){
         syncBusy = false; await pushRemote(true); return;
       } else {
+        markLinked(id);
         setSyncMsg("Синхронізовано ✓ "+timeStr());
       }
     }
   }catch(e){ syncErr(e, "Немає зв'язку з GitHub — працюю локально"); }
   syncBusy = false;
 }
+/* один запис progress.json; sent = версія даних, яка поїхала */
+async function putState(sha){
+  const sent = state.updated;
+  const body = { message:"progress "+new Date().toISOString(), branch:sync.branch, content: b64enc(stateText()) };
+  if(sha) body.sha = sha;
+  const res = await ghFetch(ghUrl(false), {method:"PUT", headers:ghHeaders(), body:JSON.stringify(body)});
+  if(res.ok) lastSha = (await res.json()).content.sha;
+  return {ok:res.ok, status:res.status, sent};
+}
 async function pushRemote(silent){
-  if(!syncOn() || syncBusy) return;
+  if(!syncLinked() || syncBusy) return;
   syncBusy = true;
+  const id = linkId();
   if(!silent) setSyncMsg("Зберігаю в репозиторій…");
   try{
     // беремо актуальний sha, щоб не перетерти чужі зміни
     const head = await ghRead();
+    if(id!==linkId() || !syncLinked()){ syncBusy = false; return; }
     if(head.status===200){
       lastSha = head.sha;
       const remote = head.remote;
+      if(foreign(remote)){ await relink(); return; }
       if((remote.updated||0) > (state.updated||0)){
         // на сервері новіше — забираємо його замість запису
         adoptRemote(remote);
-        if(backend!=="none") flush(); render();
+        if(backend!=="none") flush(); renderData();
         setSyncMsg("На сервері був новіший прогрес — підтягнув його ✓");
         syncBusy = false; return;
       }
     } else if(head.status===404){ lastSha = null; }
-    const body = { message:"progress "+new Date().toISOString(), branch:sync.branch,
-      content: b64enc(JSON.stringify(state)) };
-    if(lastSha) body.sha = lastSha;
-    const res = await ghFetch(ghUrl(false), {method:"PUT", headers:ghHeaders(), body:JSON.stringify(body)});
-    if(res.ok){
-      const j = await res.json();
-      lastSha = j.content.sha;
+    const w = await putState(lastSha);
+    if(id!==linkId() || !syncLinked()){ syncBusy = false; return; }
+    if(w.ok){
+      markLinked(id);
       setSyncMsg("Синхронізовано ✓ "+timeStr());
-    } else if(res.status===401 || res.status===403){
+    } else if(w.status===401 || w.status===403){
       setSyncMsg("Помилка доступу — перевір токен");
-    } else setSyncMsg("Не вдалося записати ("+res.status+") — спробую пізніше");
+    } else setSyncMsg("Не вдалося записати ("+w.status+") — спробую пізніше");
   }catch(e){ syncErr(e, "Немає зв'язку з GitHub — зміни збережені локально"); }
   syncBusy = false;
 }
 function schedulePush(){
-  if(!syncOn()) return;
+  if(!syncLinked()) return;
   clearTimeout(pushT);
   pushT = setTimeout(()=>pushRemote(true), 30000);
 }
 /* негайний пуш — після імпорту порції і в кінці тренування, щоб нічого не губилось */
 function syncPushNow(){
-  if(!syncOn()) return;
+  if(!syncLinked()) return;
   clearTimeout(pushT);
   pushRemote(true);
 }
 /* згорнув вкладку чи заблокував телефон — пушимо одразу; повернувся — підтягуємо свіже */
 document.addEventListener("visibilitychange", ()=>{
-  if(!syncOn()) return;
+  if(!syncLinked()) return;
   if(document.hidden){ clearTimeout(pushT); pushRemote(true); }
   else pullRemote(true);
 });
 function timeStr(){ const d=new Date(); return d.getHours()+":"+String(d.getMinutes()).padStart(2,"0"); }
-setInterval(()=>{ if(syncOn() && !document.hidden) pullRemote(true); }, 5*60*1000);
+setInterval(()=>{ if(!document.hidden) pullRemote(true); }, 5*60*1000);
 const uid = () => Math.random().toString(36).slice(2,10);
 const esc = s => String(s||"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; };
@@ -819,6 +910,8 @@ function rLibrary(){
     "<div class='topbtns'><button class='btn small ghost' aria-label='Статистика' onclick=\"go('stats')\">📊<span class='lbl'>Статистика</span></button>"+
     "<button class='btn small ghost' aria-label='Налаштування' title='Налаштування' onclick=\"go('settings')\">⚙️</button></div></div>";
   if(!storageOk) html += "<div class='notice'>Сховище недоступне — дані живуть лише до закриття сторінки.</div>";
+  if(syncOn() && !syncLinked()) html += "<div class='notice' style='cursor:pointer' onclick=\"go('settings')\">☁️ "+
+    (pendingLink ? "Синхронізація чекає на твій вибір — відкрий ⚙️ Налаштування." : "Синхронізація не підключена — перевір у ⚙️ Налаштуваннях.")+"</div>";
   const today = state.daily[dayKey()]||0;
   const stk = streakDays();
   if(today>0 || stk>0)
@@ -873,7 +966,7 @@ function rLibrary(){
       }
     }
   }
-  html += "</div><div class='footer-note'>Пісні і словник — окремі блоки, але слово, вивчене в одному, зараховується і в іншому. · v1.8</div>";
+  html += "</div><div class='footer-note'>Пісні і словник — окремі блоки, але слово, вивчене в одному, зараховується і в іншому. · v1.9</div>";
   app.innerHTML = html;
 }
 function colCard(s, title, sub){
@@ -1197,7 +1290,7 @@ function rStudy(){
       const td=cols.reduce((n,sg)=>n+counts(sg).dont,0);
       summary=(session.scope==="dict"?"Словник — ":"Пісні — ")+"знаю: "+tk+" · сумніваюся: "+tu+" · не знаю: "+td;
     } else {
-      const c=counts(s); summary="Знаю: "+c.know+" · Сумніваюся: "+c.unsure+" · Не знаю: "+c.dont;
+      const c=counts(s||{items:[]}); summary="Знаю: "+c.know+" · Сумніваюся: "+c.unsure+" · Не знаю: "+c.dont;
     }
     const backBtn = isGlobal
       ? "<button class='btn primary block' onclick=\"go('library')\">До бібліотеки</button>"
@@ -1439,11 +1532,12 @@ function rSettings(){
     "<input id='gh-repo' class='field' placeholder='Назва репозиторію (lyrics-trainer)' value='"+esc(sync.repo)+"'>"+
     "<input id='gh-token' class='field' type='password' placeholder='Токен доступу (github_pat_...)' value='"+esc(sync.token)+"'>"+
     "<div class='row'>"+
-    "<button class='btn primary' onclick='connectSync()'>"+(syncOn()?"Оновити й перевірити":"Підключити")+"</button>"+
-    (syncOn()?"<button class='btn' onclick='syncNow()'>Синхронізувати зараз</button>":"")+
+    "<button class='btn primary' onclick='connectSync()'>"+(syncLinked()?"Оновити й перевірити":"Підключити")+"</button>"+
+    (syncLinked()?"<button class='btn' onclick='syncNow()'>Синхронізувати зараз</button>":"")+
     "</div>"+
-    (syncOn()?"<button class='btn small block' style='margin-top:8px;background:transparent;border-color:var(--red);color:var(--red-t)' onclick='disconnectSync(this)'>Вимкнути синхронізацію</button>":"")+
-    "<div id='sync-status' class='sub' style='margin-top:10px'>"+esc(syncMsg || (syncOn()?"Підключено до "+sync.owner+"/"+sync.repo:"Не підключено"))+"</div>"+
+    (syncOn() && !pendingLink?"<button class='btn small block' style='margin-top:8px;background:transparent;border-color:var(--red);color:var(--red-t)' onclick='disconnectSync(this)'>Вимкнути синхронізацію</button>":"")+
+    "<div id='sync-status' class='sub' style='margin-top:10px'>"+esc(syncMsg || (syncLinked()?"Підключено до "+sync.owner+"/"+sync.repo:"Не підключено"))+"</div>"+
+    linkBox()+
     "<p class='sub' style='margin-top:8px'>Токен зберігається лише на цьому пристрої і не потрапляє в експорт чи репозиторій. На кожному новому пристрої його треба ввести один раз.</p>"+
     "</div>";
   html += "<h2>💾 Резервна копія</h2>"+
@@ -1467,18 +1561,145 @@ function resetAll(btn){
     save(); go("stats");
   });
 }
-function connectSync(){
-  sync.owner = document.getElementById("gh-owner").value.trim();
-  sync.repo = document.getElementById("gh-repo").value.trim();
-  sync.token = document.getElementById("gh-token").value.trim();
+async function connectSync(){
+  const val = k => document.getElementById("gh-"+k).value.trim();
+  const owner = val("owner"), repo = val("repo"), token = val("token");
+  setSyncMsg("Перевіряю доступ…");
+  /* новий токен для того самого репозиторію зберігаємо одразу: GitHub показує його лише раз */
+  if(token && syncOn() && (owner+"/"+repo).toLowerCase()===linkId()){ sync.token = token; saveSyncCfg(); }
+  for(let i=0; i<50 && syncBusy; i++) await new Promise(r=>setTimeout(r,200)); // чекаємо, поки закінчиться фоновий запит
+  if(syncBusy){ setSyncMsg("GitHub довго не відповідає — спробуй ще раз трохи згодом."); return; }
+  takeStored();
+  const before = linkId(), wasOn = syncOn();
+  sync.owner = owner; sync.repo = repo; sync.token = token;
+  pendingLink = null;
+  /* інший репозиторій — старе узгодження більше не діє, навіть якщо потім повернутися назад */
+  if(before!==linkId() || (!wasOn && state.linked===undefined)){ state.linked = ""; if(backend!=="none") flush(); }
   saveSyncCfg();
   if(!syncOn()){ setSyncMsg("Заповни всі три поля."); return; }
-  setSyncMsg("Перевіряю доступ…");
-  pullRemote(false).then(()=>{
-    if(view.screen!=="settings") return;
-    go("settings");
-    document.getElementById("sync-status").scrollIntoView({block:"center"}); // щоб було видно результат
-  });
+  if(syncLinked()){
+    await pullRemote(false);
+    if(view.screen==="settings") showSyncResult(); // на інших екранах нічого не змінилось або pullRemote вже оновив
+  } else { await linkRepo(); showSyncResult(); }
+}
+function showSyncResult(){
+  if(view.screen!=="settings") return renderData();
+  go("settings");
+  document.getElementById(pendingLink ? "link-box" : "sync-status").scrollIntoView({block:"center"}); // щоб було видно результат
+}
+/* читання для підключення: {ok, sha, remote}; про помилку повідомляє сам. remote=null — файлу ще нема */
+async function readForLink(){
+  const id = linkId();
+  const res = await ghRead();
+  let code = res.status;
+  if(code===404){
+    /* 404 = або ще нема progress.json, або нема самого репозиторію чи доступу до нього */
+    const r = await ghFetch("https://api.github.com/repos/"+sync.owner+"/"+sync.repo, {headers: ghHeaders()});
+    code = r.ok ? 200 : (r.status===404 ? "norepo" : r.status);
+  }
+  if(id!==linkId() || !syncOn()) return {ok:false, gone:true}; // поки чекали, синхронізацію вимкнули
+  if(code===200) return {ok:true, sha:res.sha||null, remote:res.remote||null};
+  setSyncMsg(code==="norepo" ? "Репозиторій "+sync.owner+"/"+sync.repo+" не знайдено — перевір нік, назву і чи має токен до нього доступ"
+    : code===401 || code===403 ? "Помилка доступу — перевір токен і його права (Contents: Read and write)"
+    : "GitHub відповів помилкою "+code);
+  return {ok:false};
+}
+function setLinked(){
+  pendingLink = null; state.linked = linkId();
+  if(backend!=="none") flush();
+}
+function applyRemote(remote){
+  if(session){ session = null; view.screen = "library"; } // тренування йшло по старих даних
+  adoptRemote(remote);
+  setLinked();
+  setSyncMsg("Підтягнуто прогрес з репозиторію ✓ "+timeStr());
+}
+/* перший запис: підключеним пристрій стає лише тоді, коли GitHub його прийняв */
+async function uploadFirst(r){
+  const id = linkId();
+  state.updated = Math.max(Date.now(), ((r.remote && r.remote.updated)||0)+1, (state.updated||0)+1);
+  const w = await putState(r.sha);
+  if(id!==linkId() || !syncOn()) return false;
+  if(!w.ok){
+    setSyncMsg(w.status===401 || w.status===403 ? "Помилка доступу — токен не має права запису (Contents: Read and write)"
+      : "Не вдалося записати ("+w.status+") — спробуй ще раз");
+    return false;
+  }
+  setLinked();
+  setSyncMsg("Синхронізовано ✓ "+timeStr());
+  if(state.updated!==w.sent) schedulePush();
+  return true;
+}
+/* перше підключення: якщо дані є і тут, і на GitHub — вирішує людина, а не час зміни */
+async function linkRepo(){
+  if(syncBusy) return;
+  syncBusy = true;
+  try{
+    const r = await readForLink();
+    if(r.ok){
+      if(!hasData(r.remote)){
+        if(hasData(state)) await uploadFirst(r);
+        else {
+          state.linked = undefined; if(backend!=="none") flush(); // узгоджувати ще нема чого — перевіримо, коли дані з'являться
+          setSyncMsg("Підключено ✓ (у репозиторії ще немає даних)");
+        }
+      }
+      else if(!hasData(state)) applyRemote(r.remote);
+      else if(r.remote.updated && r.remote.updated===state.updated){ setLinked(); setSyncMsg("Синхронізовано ✓ "+timeStr()); }
+      else askLink(r.remote);
+    }
+  }catch(e){ syncErr(e, "Немає зв'язку з GitHub — спробуй підключити ще раз"); }
+  syncBusy = false;
+}
+/* відповідь на «Які дані залишити?»: спершу перечитуємо GitHub, бо поки людина думала, він міг змінитися */
+async function answerLink(take){
+  const choice = pendingLink;
+  if(!choice || syncBusy) return;
+  syncBusy = true; pendingLink = null;
+  setSyncMsg(take ? "Беру з GitHub…" : "Зберігаю в репозиторій…");
+  showSyncResult();
+  let back = choice; // що показати знову, якщо не вийде
+  try{
+    const r = await readForLink();
+    if(r.gone) back = null;
+    else if(r.ok){
+      if(take && hasData(r.remote)){ applyRemote(r.remote); back = null; }
+      else if(take) setSyncMsg("На GitHub уже нема даних — можна залишити ті, що на цьому пристрої.");
+      else if(r.remote && (r.remote.updated||0)!==(choice.updated||0)){
+        back = r.remote;
+        setSyncMsg("Поки ти обирав, прогрес на GitHub змінився — глянь на цифри ще раз.");
+      }
+      else if(await uploadFirst(r) || !syncOn()) back = null;
+    }
+  }catch(e){ syncErr(e, "Немає зв'язку з GitHub — нічого не змінено, спробуй ще раз"); }
+  syncBusy = false; pendingLink = back;
+  showSyncResult();
+}
+const takeRemote = () => answerLink(true);
+const keepLocal = () => answerLink(false);
+function cancelLink(){
+  if(!pendingLink) return;
+  pendingLink = null;
+  setSyncMsg("Не підключено — дані не змінено.");
+  showSyncResult();
+}
+function linkBox(){
+  if(!pendingLink) return "";
+  const info = s => {
+    const cols = (s.songs||[]).concat(s.decks||[]);
+    const cards = cols.reduce((n,c)=>n+c.items.length,0), know = cols.reduce((n,c)=>n+counts(c).know,0);
+    const d = s.updated ? new Date(s.updated).toLocaleString("uk-UA",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}) : "невідомо";
+    return "пісень: "+(s.songs||[]).length+" · блоків словника: "+(s.decks||[]).length+"<br>карток: "+cards+", з них «знаю»: "+know+"<br>остання зміна: "+esc(d);
+  };
+  return "<div id='link-box' style='border:1px solid var(--accent2);border-radius:12px;padding:12px;margin-top:12px'>"+
+    "<b>Які дані залишити?</b>"+
+    "<p class='sub' style='margin:8px 0'><b style='color:var(--text)'>☁️ На GitHub</b><br>"+info(pendingLink)+"</p>"+
+    "<p class='sub' style='margin:8px 0 12px'><b style='color:var(--text)'>📍 На цьому пристрої</b><br>"+info(state)+"</p>"+
+    "<button class='btn primary block' onclick='takeRemote()'>Взяти з GitHub</button>"+
+    "<p class='sub' style='margin:4px 0 10px'>Дані цього пристрою заміняться.</p>"+
+    "<button class='btn block' style='background:transparent;border-color:var(--red);color:var(--red-t)' onclick='armConfirm(this,keepLocal)'>Залишити з цього пристрою</button>"+
+    "<p class='sub' style='margin:4px 0 10px'>Прогрес на GitHub заміниться, і інші пристрої теж отримають ці дані.</p>"+
+    "<button class='btn small block ghost' onclick='cancelLink()'>Скасувати</button></div>";
 }
 function syncNow(){
   clearTimeout(pushT);
@@ -1487,6 +1708,7 @@ function syncNow(){
 function disconnectSync(btn){
   armConfirm(btn, ()=>{
     sync = { owner:"", repo:"", token:"", branch:"main", path:"progress.json" };
+    takeStored(); pendingLink = null; state.linked = ""; if(backend!=="none") flush();
     lastSha = null; saveSyncCfg(); setSyncMsg("");
     go("settings");
   });
@@ -1495,7 +1717,7 @@ function exportData(){
   const zone = document.getElementById("backup-zone");
   const ta = document.getElementById("backup-ta");
   zone.style.display = "block";
-  ta.value = JSON.stringify(state);
+  ta.value = stateText();
   ta.select();
   try{
     navigator.clipboard.writeText(ta.value).then(()=>{
@@ -1510,7 +1732,7 @@ function importData(){
   try{
     const data = JSON.parse(document.getElementById("backup-ta").value.trim());
     if(!Array.isArray(data.songs)) throw 0;
-    state = { songs: data.songs, decks: data.decks || [], known: data.known || {}, daily: data.daily || {} };
+    state = { songs: data.songs, decks: data.decks || [], known: data.known || {}, daily: data.daily || {}, updated: state.updated, linked: state.linked };
     normState(); rebuildKnown(); save();
     go("library");
   }catch(e){ msg.textContent = "Це не схоже на резервну копію — перевір, що вставлено весь текст."; }
@@ -1521,7 +1743,8 @@ load().then(async ()=>{
   await loadSyncCfg();
   await loadTheme();
   render();
-  if(syncOn()) pullRemote(true);
+  if(syncLinked()) pullRemote(true);
+  else if(syncOn() && !hasData(state)) linkRepo().then(renderData); // тут нема чого губити
 });
 </script>
 </body>
