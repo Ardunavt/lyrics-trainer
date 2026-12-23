@@ -105,6 +105,12 @@
   .theme .sw i{flex:1;}
   .theme.sel, .btn.sel{box-shadow:0 0 0 2px var(--accent2); border-color:transparent; color:var(--text);}
   @media (max-width:430px){ .topbtns .lbl{display:none;} }
+  dialog{width:min(400px, calc(100% - 32px)); padding:0; background:var(--surface); color:var(--text);
+    border:1px solid var(--line); border-radius:var(--r);}
+  dialog::backdrop{background:rgba(0,0,0,.6);}
+  .dlg{padding:22px 18px 16px; text-align:center;}
+  .dlg h2{margin:4px 0 8px; font-size:20px;}
+  .dlg .btn{margin-top:10px;}
   .footer-note{color:var(--muted); font-size:12px; text-align:center; margin-top:28px;}
   @media (prefers-reduced-motion: no-preference){
     .card{animation:pop .18s ease;}
@@ -176,6 +182,7 @@ try{ setTheme(JSON.parse(localStorage.getItem(TKEY))); }catch(e){}
 </head>
 <body>
 <div id="app"></div>
+<dialog id="login-box" aria-labelledby="login-h" onpointerdown="this.out=event.target===this" onclick="if(event.target===this && this.out && Date.now()-this.at>500) closeLogin()" onclose="loginClosed(this)"></dialog>
 <script>
 "use strict";
 
@@ -300,6 +307,14 @@ function T(s, ...a){
   return a.length ? s.replace(/\{(\d)\}/g, (_, i)=>Array.isArray(a[i]) ? T(...a[i]) : a[i]) : s;
 }
 const RU = {
+"Збережи свій прогрес":"Сохрани свой прогресс",
+"Увійди через Google — і пісні та слова будуть однакові на телефоні й комп'ютері. Без входу вони лишаються тільки в цьому браузері.":"Войди через Google — и песни и слова будут одинаковы на телефоне и компьютере. Без входа они остаются только в этом браузере.",
+"Пізніше":"Позже",
+"Більше не нагадувати":"Больше не напоминать",
+"Які дані отримає сайт?":"Какие данные получит сайт?",
+"Готово!":"Готово!",
+"Тепер прогрес зберігається у хмарі. Увійди так само на іншому пристрої — і все буде там.":"Теперь прогресс сохраняется в облаке. Войди так же на другом устройстве — и всё будет там.",
+"Прогрес зберігається лише в цьому браузері. Увійди, щоб не загубити його і вчитися на різних пристроях.":"Прогресс хранится только в этом браузере. Войди, чтобы не потерять его и учиться на разных устройствах.",
 "☁️ Синхронізація":"☁️ Синхронизация",
 "Дані є і в хмарі, і на цьому пристрої — обери, що з ними зробити.":"Данные есть и в облаке, и на этом устройстве — выбери, что с ними сделать.",
 "Хмара відповіла помилкою {0}":"Облако ответило ошибкой {0}",
@@ -349,7 +364,6 @@ const RU = {
 "Google передасть сайту лише ім'я, пошту й фото профілю. У хмарі зберігаються твої пісні, слова і прогрес: їх бачиш ти і технічно може бачити власник сайту. Видалити їх можна будь-коли.":"Google передаст сайту только имя, почту и фото профиля. В облаке хранятся твои песни, слова и прогресс: их видишь ты и технически может видеть владелец сайта. Удалить их можно в любой момент.",
 "Або через власний репозиторій на GitHub":"Или через собственный репозиторий на GitHub",
 "Вхід через Google застарів — відкрий ⚙️ Налаштування й увійди ще раз.":"Вход через Google устарел — открой ⚙️ Настройки и войди ещё раз.",
-"Прогрес зберігається лише в цьому браузері. Щоб не загубити його і вчитися на різних пристроях, увійди через Google у ⚙️ Налаштуваннях.":"Прогресс хранится только в этом браузере. Чтобы не потерять его и учиться на разных устройствах, войди через Google в ⚙️ Настройках.",
 "Прибрати підказку":"Убрать подсказку",
 "У цьому браузері є прогрес з іншого акаунта — обери, що з ним зробити.":"В этом браузере есть прогресс из другого аккаунта — выбери, что с ним сделать.",
 "Чий це прогрес?":"Чей это прогресс?",
@@ -820,6 +834,7 @@ window.addEventListener("storage", e=>{
     const was = syncOn(), id = linkId();
     loadSyncCfg();
     if(!was && state.linked===undefined) state.linked = "";
+    if(syncOn()) closeLogin(); // увійшли в сусідній вкладці
     if(id!==linkId()){
       pendingLink = null; fbOut = false; setSyncMsg("");
       redrawBox("sync-box", syncCard());
@@ -1157,11 +1172,12 @@ function loginErr(e){
   else if((e && e.net) || c==="auth/network-request-failed") setSyncMsg("Немає зв'язку з Google — перевір інтернет і спробуй ще раз.");
   else setSyncMsg("Не вдалося увійти ({0}). Спробуй ще раз трохи згодом.", c.replace("auth/","") || (e && (e.key || e.message)) || "?");
 }
-async function loginGoogle(){
+async function loginGoogle(off){
   setSyncMsg("Відкриваю вхід через Google…");
   let u;
   try{
     const {m, auth} = await fbLoad();
+    if(off && off()) return setSyncMsg("");
     auth.languageCode = prefs.ui;
     u = (await m.signInWithPopup(auth, googleProvider(m))).user;
   }catch(e){ return loginErr(e); }
@@ -1264,8 +1280,10 @@ function setSyncMsg(key, ...args){
   key = forCloud(key);
   syncKey = key ? [key, ...args] : null;
   syncMsg = key ? T(key, ...args) : "";
-  const el = document.getElementById("sync-status");
-  if(el) el.textContent = syncMsg;
+  for(const id of ["sync-status", "login-status"]){ // у налаштуваннях і у вікні входу
+    const el = document.getElementById(id);
+    if(el) el.textContent = syncMsg;
+  }
 }
 /* ---------- об'єднання двох пристроїв ----------
    Кожна відповідь ставить картці позначку часу m, тому при злитті двох станів по кожному слову виграє
@@ -2057,18 +2075,75 @@ function render(){
   if(view.screen==="settings") return rSettings();
 }
 
-/* хто вже вчиться без входу, має знати, що прогрес живе лише в цьому браузері; ✕ прибирає підказку назавжди */
+/* ---------- вікно «Збережи свій прогрес» ----------
+   З'являється раз на день, коли сайт відкрив той, хто не увійшов і не підключив GitHub.
+   У HKEY — день останнього показу або "1", якщо попросили більше не нагадувати */
 const HKEY = "lyrics-trainer-nohint";
-function loginHint(){
-  if(!canGoogle() || syncOn() || !allCols().some(c=>c.items.some(i=>i.status!=="new"))) return "";
-  try{ if(localStorage.getItem(HKEY)) return ""; }catch(e){ return ""; }
-  return "<div class='notice' id='login-hint' style='display:flex;gap:8px;align-items:flex-start'>"+
-    "<span style='flex:1;cursor:pointer' onclick=\"go('settings')\">☁️ "+T("Прогрес зберігається лише в цьому браузері. Щоб не загубити його і вчитися на різних пристроях, увійди через Google у ⚙️ Налаштуваннях.")+"</span>"+
-    "<button class='btn small ghost' aria-label='"+T("Прибрати підказку")+"' onclick='hideHint()'>✕</button></div>";
+function nagSeen(){ try{ return localStorage.getItem(HKEY); }catch(e){ return "1"; } }
+function setNag(v){ try{ localStorage.setItem(HKEY, v); }catch(e){} }
+const loginBox = () => document.getElementById("login-box");
+function askLogin(){
+  const box = loginBox(), seen = nagSeen();
+  if(!box || !box.showModal || box.open || !canGoogle() || syncOn() || view.screen!=="library") return;
+  if(seen==="1" || seen===dayKey() || navigator.onLine===false) return; // без інтернету все одно не увійти
+  openLogin();
 }
-function hideHint(){
-  try{ localStorage.setItem(HKEY, "1"); }catch(e){}
-  document.getElementById("login-hint").remove();
+function openLogin(){
+  const box = loginBox();
+  if(syncOn() || !box || !box.showModal) return go("settings"); // уже підключено в сусідній вкладці або старий браузер
+  if(nagSeen()!=="1") setNag(dayKey());
+  fbLoad().catch(()=>{}); // заздалегідь: Safari відкриває вікно Google лише одразу після натискання
+  box.innerHTML = "<div class='dlg'><div style='font-size:34px;line-height:1.2'>☁️</div>"+
+    "<h2 id='login-h'>"+T("Збережи свій прогрес")+"</h2>"+
+    "<p class='sub' style='margin:0 0 6px;font-size:14px'>"+T("Увійди через Google — і пісні та слова будуть однакові на телефоні й комп'ютері. Без входу вони лишаються тільки в цьому браузері.")+"</p>"+
+    inAppNote()+
+    "<button class='btn primary block' onclick='loginFromBox()'>"+T("Увійти через Google")+"</button>"+
+    "<div id='login-status' class='sub' role='status' style='margin-top:8px'>"+esc(syncMsg)+"</div>"+
+    "<button class='btn block' onclick='closeLogin()'>"+T("Пізніше")+"</button>"+
+    "<button class='btn small ghost' style='border-color:transparent;color:var(--muted)' onclick='neverLogin()'>"+T("Більше не нагадувати")+"</button>"+
+    "<details style='margin-top:6px;text-align:left'><summary class='sub' style='cursor:pointer;text-align:center'>"+T("Які дані отримає сайт?")+"</summary>"+
+    "<p class='sub' style='margin:8px 0 0'>"+T(LOGIN_DATA)+"</p></details></div>";
+  if(!box.open){ box.at = Date.now(); box.showModal(); } // at — щоб другий клік подвійного не закрив вікно
+}
+function loginClosed(box){
+  if(box.open) return;
+  box.innerHTML = "";
+  if(nagSeen()!=="1") setNag(dayKey()); // вікно могло провисіти відкритим з учора
+  if(!syncOn()) setSyncMsg("");
+}
+function closeLogin(){
+  const box = loginBox();
+  if(box && box.open) box.close();
+}
+function neverLogin(){
+  setNag("1"); closeLogin();
+  const hint = document.getElementById("login-hint");
+  if(hint) hint.remove();
+}
+async function loginFromBox(){
+  await loginGoogle(()=>!loginBox().open); // «Пізніше» до появи вікна Google скасовує вхід
+  if(!syncOn()) return; // не вийшло — пояснення вже видно у вікні
+  if(pendingLink || !syncLinked()){ // треба вибрати, що робити з даними, або хмара не відповіла: це показують налаштування
+    closeLogin();
+    if(view.screen==="library"){ go("settings"); showSyncResult(); }
+    return;
+  }
+  const box = loginBox();
+  if(!box || !box.open) return;
+  box.innerHTML = "<div class='dlg'><div style='font-size:34px;line-height:1.2'>✅</div>"+
+    "<h2 id='login-h'>"+T("Готово!")+"</h2>"+
+    "<p class='sub' style='margin:0 0 6px;font-size:14px'>"+T("Акаунт Google: {0}", "<b style='color:var(--text);overflow-wrap:anywhere'>"+esc(sync.email || "?")+"</b>")+"</p>"+
+    "<p class='sub' style='margin:0 0 6px;font-size:14px'>"+T("Тепер прогрес зберігається у хмарі. Увійди так само на іншому пристрої — і все буде там.")+"</p>"+
+    "<button class='btn primary block' onclick='closeLogin()'>"+T("Далі")+"</button></div>";
+  box.querySelector("button").focus();
+}
+/* хто вже вчиться без входу, має знати, що прогрес живе лише в цьому браузері; ✕ прибирає і підказку, і вікно назавжди */
+function loginHint(){
+  if(!canGoogle() || syncOn() || nagSeen()==="1" || !allCols().some(c=>c.items.some(i=>i.status!=="new"))) return "";
+  return "<div class='notice' id='login-hint' style='display:flex;gap:8px;align-items:flex-start'>"+
+    "<div style='flex:1'>☁️ "+T("Прогрес зберігається лише в цьому браузері. Увійди, щоб не загубити його і вчитися на різних пристроях.")+
+    "<br><button class='btn small' style='margin-top:8px' onclick='openLogin()'>"+T("Увійти через Google")+"</button></div>"+
+    "<button class='btn small ghost' aria-label='"+T("Прибрати підказку")+"' onclick='neverLogin()'>✕</button></div>";
 }
 
 function rLibrary(){
@@ -2133,7 +2208,7 @@ function rLibrary(){
     }
     html += readyBox();
   }
-  html += "</div><div class='footer-note'>"+T("Пісні і словник — окремі блоки, але слово, вивчене в одному, зараховується і в іншому.")+" · v2.2</div>";
+  html += "</div><div class='footer-note'>"+T("Пісні і словник — окремі блоки, але слово, вивчене в одному, зараховується і в іншому.")+" · v2.3</div>";
   app.innerHTML = html;
 }
 function colCard(s, title, sub){
@@ -2705,6 +2780,8 @@ function rStats(){
 
 /* ---------- налаштування ---------- */
 /* картка синхронізації: вхід через Google, а для своїх репозиторіїв — GitHub */
+const LOGIN_DATA = "Google передасть сайту лише ім'я, пошту й фото профілю. У хмарі зберігаються твої пісні, слова і прогрес: їх бачиш ти і технічно може бачити власник сайту. Видалити їх можна будь-коли.";
+const inAppNote = () => inApp() ? "<p class='sub' style='color:var(--yellow-t)'>"+T("Схоже, сайт відкрито всередині іншого застосунку, а там Google не дає увійти. Відкрий цю сторінку в Chrome або Safari.")+"</p>" : "";
 function syncCard(){
   const status = on => "<div id='sync-status' class='sub' style='margin-top:10px'>"+esc(syncMsg || (syncLinked() ? on : T("Не підключено")))+"</div>";
   const red = "style='margin-top:8px;background:transparent;border-color:var(--red);color:var(--red-t)'";
@@ -2736,10 +2813,10 @@ function syncCard(){
     (syncOn() && canGoogle() ? "<p class='sub'>"+T("Щоб перейти на вхід через Google, спершу вимкни синхронізацію з GitHub.")+"</p>" : "")+"</div>";
   return "<div class='card'>"+
     "<p class='sub' style='margin-top:0'>"+T("Увійди — і прогрес буде однаковий на всіх твоїх пристроях. Без входу він лишається тільки в цьому браузері.")+"</p>"+
-    (inApp() ? "<p class='sub' style='color:var(--yellow-t)'>"+T("Схоже, сайт відкрито всередині іншого застосунку, а там Google не дає увійти. Відкрий цю сторінку в Chrome або Safari.")+"</p>" : "")+
+    inAppNote()+
     "<button class='btn primary block' onclick='loginGoogle()'>"+T("Увійти через Google")+"</button>"+
     status("")+
-    "<p class='sub' style='margin-top:8px'>"+T("Google передасть сайту лише ім'я, пошту й фото профілю. У хмарі зберігаються твої пісні, слова і прогрес: їх бачиш ти і технічно може бачити власник сайту. Видалити їх можна будь-коли.")+"</p>"+
+    "<p class='sub' style='margin-top:8px'>"+T(LOGIN_DATA)+"</p>"+
     "<details"+(sync.owner || sync.repo || sync.token ? " open" : "")+" style='margin-top:12px'><summary class='sub' style='cursor:pointer'>"+T("Або через власний репозиторій на GitHub")+"</summary><div style='margin-top:10px'>"+gh+note+"</div></details></div>";
 }
 function rSettings(){
@@ -3070,6 +3147,8 @@ load().then(async ()=>{
   await loadPrefs();
   render();
   if(sync.bye && !isGoogle()) fbForget();
+  askLogin();
+  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) askLogin(); }); // на телефоні сайт днями лишається відкритим
   if(syncLinked()) pullRemote(true);
   else if(syncOn() && !hasData(state)) linkRepo().then(renderData); // тут нема чого губити
 });
