@@ -300,6 +300,81 @@ function T(s, ...a){
   return a.length ? s.replace(/\{(\d)\}/g, (_, i)=>Array.isArray(a[i]) ? T(...a[i]) : a[i]) : s;
 }
 const RU = {
+"☁️ Синхронізація":"☁️ Синхронизация",
+"Дані є і в хмарі, і на цьому пристрої — обери, що з ними зробити.":"Данные есть и в облаке, и на этом устройстве — выбери, что с ними сделать.",
+"Хмара відповіла помилкою {0}":"Облако ответило ошибкой {0}",
+"Підтягнуто свіжіший прогрес із хмари ✓ {0}":"Подтянут более свежий прогресс из облака ✓ {0}",
+"Підключено ✓ (у хмарі ще немає даних)":"Подключено ✓ (в облаке ещё нет данных)",
+"Перевіряю хмару…":"Проверяю облако…",
+"Немає зв'язку з хмарою — працюю локально":"Нет связи с облаком — работаю локально",
+"Зберігаю в хмару…":"Сохраняю в облако…",
+"Немає зв'язку з хмарою — зміни збережені локально":"Нет связи с облаком — изменения сохранены локально",
+"Підтягнуто прогрес із хмари ✓ {0}":"Подтянут прогресс из облака ✓ {0}",
+"Немає зв'язку з хмарою — спробуй підключити ще раз":"Нет связи с облаком — попробуй подключить ещё раз",
+"Беру з хмари…":"Беру из облака…",
+"У хмарі вже нема даних — можна залишити ті, що на цьому пристрої.":"В облаке уже нет данных — можно оставить те, что на этом устройстве.",
+"Поки ти обирав, прогрес у хмарі змінився — глянь на цифри ще раз.":"Пока ты выбирал, прогресс в облаке изменился — глянь на цифры ещё раз.",
+"Немає зв'язку з хмарою — нічого не змінено, спробуй ще раз":"Нет связи с облаком — ничего не изменено, попробуй ещё раз",
+"☁️ У хмарі":"☁️ В облаке",
+"Взяти з хмари":"Взять из облака",
+"Прогрес у хмарі заміниться, і інші пристрої теж отримають ці дані.":"Прогресс в облаке заменится, и другие устройства тоже получат эти данные.",
+"цей браузер застарілий, онови його":"этот браузер устарел, обнови его",
+"запис у хмарі пошкоджений — не вдалося прочитати":"запись в облаке повреждена — не удалось прочитать",
+"Вхід скасовано.":"Вход отменён.",
+"Браузер не дав відкрити вікно Google — натисни кнопку ще раз або дозволь спливаючі вікна.":"Браузер не дал открыть окно Google — нажми кнопку ещё раз или разреши всплывающие окна.",
+"Це інший акаунт Google — вибери той самий, з яким увійшли тут.":"Это другой аккаунт Google — выбери тот же, с которым вошли здесь.",
+"Немає зв'язку з Google — перевір інтернет і спробуй ще раз.":"Нет связи с Google — проверь интернет и попробуй ещё раз.",
+"Не вдалося увійти ({0}). Спробуй ще раз трохи згодом.":"Не удалось войти ({0}). Попробуй ещё раз чуть позже.",
+"Відкриваю вхід через Google…":"Открываю вход через Google…",
+"Вхід через Google застарів — увійди ще раз.":"Вход через Google устарел — войди ещё раз.",
+"Дані з хмари видалено. На цьому пристрої прогрес лишився.":"Данные из облака удалены. На этом устройстве прогресс остался.",
+"Хмара не дала доступу до прогресу. Тут він збережений.":"Облако не дало доступа к прогрессу. Здесь он сохранён.",
+"Безкоштовний ліміт хмари на сьогодні вичерпано. Прогрес збережений тут і відправиться пізніше.":"Бесплатный лимит облака на сегодня исчерпан. Прогресс сохранён здесь и отправится позже.",
+"Прогрес завеликий для хмари. Тут він збережений; зроби резервну копію.":"Прогресс слишком большой для облака. Здесь он сохранён; сделай резервную копию.",
+"Дані з хмари видалено на іншому пристрої, тому синхронізацію вимкнено. Тут прогрес лишився.":"Данные из облака удалены на другом устройстве, поэтому синхронизация выключена. Здесь прогресс остался.",
+"Ти вийшов, прогрес у цьому браузері стерто. У хмарі він лишився.":"Выход выполнен, прогресс в этом браузере стёрт. В облаке он остался.",
+"Акаунт Google: {0}":"Аккаунт Google: {0}",
+"Увійти ще раз":"Войти ещё раз",
+"Вийти":"Выйти",
+"Після виходу прогрес лишиться в цьому браузері.":"После выхода прогресс останется в этом браузере.",
+"Інші дії":"Другие действия",
+"Вийти і стерти прогрес у цьому браузері":"Выйти и стереть прогресс в этом браузере",
+"Для чужого комп'ютера: у хмарі все лишиться.":"Для чужого компьютера: в облаке всё останется.",
+"Видалити мої дані з хмари":"Удалить мои данные из облака",
+"Прогрес лишиться тільки в цьому браузері. Google ще раз попросить підтвердити вхід.":"Прогресс останется только в этом браузере. Google ещё раз попросит подтвердить вход.",
+"Щоб перейти на вхід через Google, спершу вимкни синхронізацію з GitHub.":"Чтобы перейти на вход через Google, сначала выключи синхронизацию с GitHub.",
+"Увійди — і прогрес буде однаковий на всіх твоїх пристроях. Без входу він лишається тільки в цьому браузері.":"Войди — и прогресс будет одинаковый на всех твоих устройствах. Без входа он остаётся только в этом браузере.",
+"Увійти через Google":"Войти через Google",
+"Схоже, сайт відкрито всередині іншого застосунку, а там Google не дає увійти. Відкрий цю сторінку в Chrome або Safari.":"Похоже, сайт открыт внутри другого приложения, а там Google не даёт войти. Открой эту страницу в Chrome или Safari.",
+"Google передасть сайту лише ім'я, пошту й фото профілю. У хмарі зберігаються твої пісні, слова і прогрес: їх бачиш ти і технічно може бачити власник сайту. Видалити їх можна будь-коли.":"Google передаст сайту только имя, почту и фото профиля. В облаке хранятся твои песни, слова и прогресс: их видишь ты и технически может видеть владелец сайта. Удалить их можно в любой момент.",
+"Або через власний репозиторій на GitHub":"Или через собственный репозиторий на GitHub",
+"Вхід через Google застарів — відкрий ⚙️ Налаштування й увійди ще раз.":"Вход через Google устарел — открой ⚙️ Настройки и войди ещё раз.",
+"Прогрес зберігається лише в цьому браузері. Щоб не загубити його і вчитися на різних пристроях, увійди через Google у ⚙️ Налаштуваннях.":"Прогресс хранится только в этом браузере. Чтобы не потерять его и учиться на разных устройствах, войди через Google в ⚙️ Настройках.",
+"Прибрати підказку":"Убрать подсказку",
+"У цьому браузері є прогрес з іншого акаунта — обери, що з ним зробити.":"В этом браузере есть прогресс из другого аккаунта — выбери, что с ним сделать.",
+"Чий це прогрес?":"Чей это прогресс?",
+"Це мій — перенести в новий акаунт":"Это мой — перенести в новый аккаунт",
+"Не мій — почати з чистого":"Не мой — начать с чистого",
+"Прогрес зітреться з цього браузера. Якщо він комусь потрібен, спершу зроби резервну копію нижче.":"Прогресс сотрётся из этого браузера. Если он кому-то нужен, сначала сделай резервную копию ниже.",
+"Попередній запит ще не закінчився — спробуй ще раз трохи згодом.":"Предыдущий запрос ещё не закончился — попробуй ещё раз чуть позже.",
+"не завантажилася бібліотека входу, онови сторінку":"не загрузилась библиотека входа, обнови страницу",
+"Видаляю з хмари…":"Удаляю из облака…",
+"Хмара відповіла помилкою {0}, тому нічого не видалено. Спробуй пізніше.":"Облако ответило ошибкой {0}, поэтому ничего не удалено. Попробуй позже.",
+"Безкоштовний ліміт хмари на сьогодні вичерпано. Прогрес лишився тут; підключи ще раз завтра.":"Бесплатный лимит облака на сегодня исчерпан. Прогресс остался здесь; подключи ещё раз завтра.",
+"Дані цього акаунта видалили з хмари — обери, що робити далі.":"Данные этого аккаунта удалили из облака — выбери, что делать дальше.",
+"Відправити прогрес у хмару знову?":"Отправить прогресс в облако снова?",
+"Дані цього акаунта видалили з хмари, але в цьому браузері прогрес лишився.":"Данные этого аккаунта удалили из облака, но в этом браузере прогресс остался.",
+"Відправити знову":"Отправить снова",
+"Лишити тільки тут і вийти":"Оставить только здесь и выйти",
+"Раніше тут був вхід з акаунтом {0}, тож це може бути його прогрес.":"Раньше здесь был вход с аккаунтом {0}, так что это может быть его прогресс.",
+"Не вдалося звіритися з хмарою, тому нічого не стерто. Спробуй ще раз, коли буде інтернет.":"Не удалось свериться с облаком, поэтому ничего не стёрто. Попробуй ещё раз, когда будет интернет.",
+"Пам'ять браузера заповнена, тому нічого не видалено.":"Память браузера заполнена, поэтому ничего не удалено.",
+"Готовий словник":"Готовый словарь",
+"Щоб не збирати слова самому, візьми готовий блок: слова й фрази рівня з українським перекладом і прикладами.":"Чтобы не собирать слова самому, возьми готовый блок: слова и фразы уровня с украинским переводом и примерами.",
+"Узяти {0} · карток: {1}":"Взять {0} · карточек: {1}",
+"Завантажую…":"Загружаю…",
+"Не вдалося завантажити готовий словник. Перевір інтернет і спробуй ще раз.":"Не удалось загрузить готовый словарь. Проверь интернет и попробуй ещё раз.",
+"📚 Узяти готовий словник":"📚 Взять готовый словарь",
 "Стандартна":"Стандартная",
 "🎲 Випадкова":"🎲 Случайная",
 "Тема №":"Тема №",
@@ -470,7 +545,6 @@ const RU = {
 "Блоків":"Блоков",
 "🌐 Мови":"🌐 Языки",
 "🎨 Тема":"🎨 Тема",
-"☁️ Синхронізація з GitHub":"☁️ Синхронизация с GitHub",
 "Прогрес зберігатиметься у файл progress.json твого репозиторію і підтягуватиметься на всіх пристроях.":"Прогресс будет сохраняться в файл progress.json твоего репозитория и подтягиваться на всех устройствах.",
 "Нік на GitHub":"Ник на GitHub",
 "Назва репозиторію (lyrics-trainer)":"Название репозитория (lyrics-trainer)",
@@ -493,7 +567,6 @@ const RU = {
 "Пісні та блоки словника залишаться, але всі картки стануть «новими», а словник вивчених слів очиститься.":"Песни и блоки словаря останутся, но все карточки станут «новыми», а словарь выученных слов очистится.",
 "Це стосується всіх мов.":"Это касается всех языков.",
 "Перевіряю доступ…":"Проверяю доступ…",
-"GitHub довго не відповідає — спробуй ще раз трохи згодом.":"GitHub долго не отвечает — попробуй ещё раз чуть позже.",
 "Заповни всі три поля.":"Заполни все три поля.",
 "Репозиторій {0} не знайдено — перевір нік, назву і чи має токен до нього доступ":"Репозиторий {0} не найден — проверь ник, название и есть ли у токена к нему доступ",
 "Підтягнуто прогрес з репозиторію ✓ {0}":"Подтянут прогресс из репозитория ✓ {0}",
@@ -571,7 +644,7 @@ function pickUi(v){
   if(syncKey) syncMsg = T(...syncKey);
   if(noteKey) document.getElementById("savenote").textContent = T(noteKey);
   /* перемальовуємо весь екран, але введене в поля і місце на сторінці зберігаємо */
-  const ids = ["gh-owner","gh-repo","gh-token","backup-ta"], val = ids.map(id=>document.getElementById(id).value);
+  const ids = ["gh-owner","gh-repo","gh-token","backup-ta"].filter(id=>document.getElementById(id)), val = ids.map(id=>document.getElementById(id).value);
   const zone = document.getElementById("backup-zone").style.display, y = window.scrollY, el = document.activeElement;
   render();
   ids.forEach((id,i)=>{ document.getElementById(id).value = val[i]; });
@@ -744,11 +817,19 @@ function takeStored(any){
 }
 window.addEventListener("storage", e=>{
   if(e.key===SKEY){
-    const was = syncOn();
+    const was = syncOn(), id = linkId();
     loadSyncCfg();
     if(!was && state.linked===undefined) state.linked = "";
+    if(id!==linkId()){
+      pendingLink = null; fbOut = false; setSyncMsg("");
+      redrawBox("sync-box", syncCard());
+    }
   }
-  else if(e.key===KEY && takeStored(!unsaved)) renderData();
+  else if(e.key===KEY){
+    const was = syncLinked();
+    if(takeStored(!unsaved)) renderData();
+    if(was!==syncLinked()) redrawBox("sync-box", syncCard()); // підключення завершила інша вкладка
+  }
 });
 let unsaved = false; // є зміни, яких ще нема у сховищі
 let saveT = null, saving = false, dirty = false, failNote = false;
@@ -859,17 +940,23 @@ function streakDays(){
   return n;
 }
 
-/* ---------- github sync ---------- */
+/* ---------- синхронізація: хмара (вхід через Google) або власний репозиторій на GitHub ---------- */
 const SKEY = "lyrics-trainer-sync";
-let sync = { owner:"", repo:"", token:"", branch:"main", path:"progress.json" };
+/* was, wasUid — чий прогрес лежить у цьому браузері, якщо не поточного акаунта: його не можна мовчки віддати іншому.
+   Та сама пошта, але інший uid — акаунт видалили разом із даними, а потім увійшли знову. bye — ще треба вийти з Google (див. fbForget) */
+const noSync = () => ({ kind:"", uid:"", email:"", was:"", wasUid:"", bye:false, owner:"", repo:"", token:"", branch:"main", path:"progress.json" });
+let sync = noSync();
+const isGoogle = () => sync.kind==="google";
+/* вікно Google працює лише на справжньому сайті: не у файлі з диска і не всередині Claude */
+const canGoogle = () => backend==="local" && /^http/.test(window.location);
 let syncBusy = false, syncMsg = "", syncKey = null, lastSha = null, pushT = null;
-const syncOn = () => !!(sync.owner && sync.repo && sync.token);
-/* syncOn = поля заповнені; syncLinked = дані цього пристрою вже узгоджені з цим репозиторієм.
+const syncOn = () => !!(isGoogle() ? sync.uid : sync.owner && sync.repo && sync.token);
+/* syncOn = поля заповнені або виконано вхід; syncLinked = дані цього пристрою вже узгоджені з цим репозиторієм чи акаунтом.
    Позначка state.linked зберігається разом із самим прогресом (одним записом) і ставиться лише після
    вдалого читання чи запису. Поки її нема, сам сайт нічого не читає і не пише: інакше новий пристрій
    затер би прогрес на GitHub лише тому, що його дані «новіші».
    undefined = дані з версій до 1.9: довіряємо, але при першому читанні перевіряємо (див. foreign) */
-const linkId = () => (sync.owner+"/"+sync.repo).toLowerCase();
+const linkId = () => isGoogle() ? "google:"+sync.uid : (sync.owner+"/"+sync.repo).toLowerCase();
 const syncLinked = () => syncOn() && (state.linked===linkId() || state.linked===undefined);
 const hasData = s => !!(s && ((s.songs && s.songs.length) || (s.decks && s.decks.length)));
 let pendingLink = null; // прогрес із GitHub, поки людина обирає, які дані залишити
@@ -908,10 +995,10 @@ async function loadSyncCfg(){
   try{
     if(backend==="claude"){
       const r = await window.storage.get(SKEY);
-      if(r && r.value) sync = Object.assign(sync, JSON.parse(r.value));
+      if(r && r.value) sync = Object.assign(noSync(), JSON.parse(r.value));
     } else if(backend==="local"){
       const raw = localStorage.getItem(SKEY);
-      if(raw) sync = Object.assign(sync, JSON.parse(raw));
+      if(raw) sync = Object.assign(noSync(), JSON.parse(raw));
     }
   }catch(e){}
 }
@@ -936,6 +1023,7 @@ async function ghFetch(url, opts){
 /* читає progress.json → {status, sha, remote}.
    Для файлів понад 1 МБ GitHub віддає sha, але порожній content — тоді беремо
    той самий файл напряму за sha (Git Blobs API, до 100 МБ) */
+const readRemote = () => isGoogle() ? fbRead() : ghRead();
 async function ghRead(){
   const res = await ghFetch(ghUrl(true), {headers: ghHeaders()});
   if(!res.ok) return {status:res.status};
@@ -953,14 +1041,227 @@ async function ghRead(){
   catch(e){ throw keyErr("progress.json у репозиторії пошкоджений — не вдалося прочитати"); }
   return {status:200, sha:j.sha, remote};
 }
+/* ---------- вхід через Google (Firebase) ----------
+   Той самий прогрес, що й у progress.json, лежить у Firestore: запис users/<uid>, поля u — час версії,
+   z — стиснений JSON (або j — звичайний, якщо браузер не вміє стискати). Читаємо й пишемо через REST, а бібліотека
+   Firebase потрібна лише для самого входу і вантажиться, тільки коли людина входить або вже увійшла.
+   Ці ключі не секретні: доступ обмежують правила бази — кожен бачить лише свій запис */
+const FB = { apiKey:"AIzaSyA3GQe5rmclIkLwKqU316zUKSdOS7wLA4g", authDomain:"learningsong-e21af.firebaseapp.com", projectId:"learningsong-e21af", appId:"1:467814372622:web:ec13a5ba4dfd9256b5f35f" };
+const FB_SDK = "https://www.gstatic.com/firebasejs/13.5.1/firebase-";
+const FB_MAX = {z:800000, j:900000}; // байтів у записі (Firestore приймає до 1 МБ); у правилах бази межі трохи більші
+let fbLib = null;   // Promise з бібліотекою входу
+let fbOut = false;  // вхід застарів: треба увійти ще раз
+let fbSeen = null;  // останній прочитаний чи записаний запис: {uid, sha, text}
+const netErr = () => Object.assign(new Error("net"), {net:true});
+function fbLoad(){
+  if(!fbLib) fbLib = fbImport().catch(e=>{ fbLib = null; throw e; });
+  return fbLib;
+}
+async function fbImport(){
+  const urls = ["app.js", "auth.js"].map(f=>FB_SDK+f);
+  /* спершу звичайний запит: невдалий import() деякі браузери запам'ятовують і до перезавантаження сторінки вже не повторюють */
+  try{ await Promise.all(urls.map(u=>fetch(u).then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); }))); }
+  catch(e){ throw netErr(); }
+  let app, m;
+  try{ [app, m] = await Promise.all(urls.map(u=>import(u))); }
+  catch(e){ throw keyErr("не завантажилася бібліотека входу, онови сторінку"); }
+  return {m, auth: m.getAuth(app.initializeApp(FB))};
+}
+/* перепустка до бази; "" — людина вийшла, увійшла іншим акаунтом або вхід скасовано */
+async function fbToken(uid, force){
+  const {m, auth} = await fbLoad();
+  await auth.authStateReady();
+  const u = auth.currentUser;
+  if(!u || u.uid!==uid) return "";
+  try{ return await m.getIdToken(u, force); }
+  catch(e){
+    const c = (e && e.code) || "";
+    if(c==="auth/network-request-failed") throw netErr();
+    if(/expired|disabled|not-found|invalid-user-token/.test(c)) return "";
+    throw e;
+  }
+}
+async function fbFetch(uid, query, method, body){
+  for(let force = false; ; force = true){
+    const t = await fbToken(uid, force);
+    const res = !t ? {ok:false, status:401} : await ghFetch(
+      "https://firestore.googleapis.com/v1/projects/"+FB.projectId+"/databases/(default)/documents/users/"+encodeURIComponent(uid)+query,
+      {method: method||"GET", cache:"no-store", headers:{"Authorization":"Bearer "+t, "Content-Type":"application/json"}, body});
+    if(res.status===401 && t && !force) continue; // перепустка могла щойно застаріти — беремо нову
+    if(uid===sync.uid) fbOut = res.status===401;
+    return res;
+  }
+}
+async function zip(text){
+  if(typeof CompressionStream==="undefined") return "";
+  const b = new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
+  let s = "";
+  for(let i = 0; i<b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i+8192));
+  return btoa(s);
+}
+async function unzip(b64){
+  if(typeof DecompressionStream==="undefined") throw Object.assign(keyErr("цей браузер застарілий, онови його"), {old:true});
+  const b = Uint8Array.from(atob(b64), c=>c.charCodeAt(0));
+  return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+}
+const fbBody = res => res.json().catch(()=>{ throw netErr(); }); // зв'язок обірвався посеред відповіді
+/* те саме, що ghRead: {status, sha, remote}; sha тут — час запису у Firestore */
+async function fbRead(){
+  const uid = sync.uid, seen = fbSeen && fbSeen.uid===uid ? fbSeen : null;
+  let got = seen;
+  if(seen){ // спершу питаємо лише версію: якщо вона та сама, увесь запис не качаємо
+    const res = await fbFetch(uid, "?mask.fieldPaths=u");
+    if(!res.ok){ if(res.status===404) fbSeen = null; return {status:res.status}; }
+    if((await fbBody(res)).updateTime!==seen.sha) got = null;
+  }
+  if(!got){
+    const res = await fbFetch(uid, "");
+    if(!res.ok) return {status:res.status};
+    const d = await fbBody(res), f = d.fields||{};
+    got = {uid, sha:d.updateTime, text: f.z ? await unzip(f.z.bytesValue) : (f.j||{}).stringValue||""};
+  }
+  let remote;
+  try{ remote = byOld(JSON.parse(got.text)); }
+  catch(e){ throw keyErr("запис у хмарі пошкоджений — не вдалося прочитати"); }
+  fbSeen = got;
+  return {status:200, sha:got.sha, remote};
+}
+/* sha — версія, яку ми бачили: якщо хтось записав після неї, Firestore відмовить, і ми об'єднаємо ще раз (409) */
+async function fbPut(sha, s){
+  const uid = sync.uid, sent = s.updated, text = stateText(s), z = await zip(text);
+  if((z ? z.length : new Blob([text]).size) > (z ? FB_MAX.z : FB_MAX.j)) return {ok:false, status:413, sent};
+  /* новий запис — лише для живого акаунта: перепустка видаленого діє ще до години, і такий запис уже ніхто б не прибрав */
+  if(!sha && !await fbToken(uid, true)){ if(uid===sync.uid) fbOut = true; return {ok:false, status:401, sent}; }
+  const fields = Object.assign({u:{integerValue:String(sent)}}, z ? {z:{bytesValue:z}} : {j:{stringValue:text}});
+  const res = await fbFetch(uid, "?mask.fieldPaths=u&"+(sha ? "currentDocument.updateTime="+encodeURIComponent(sha) : "currentDocument.exists=false"), "PATCH", JSON.stringify({fields}));
+  let status = res.status;
+  if(res.ok){
+    lastSha = (await res.json()).updateTime;
+    fbSeen = {uid, sha:lastSha, text};
+  } else if(status===400 || status===404){
+    const e = await res.json().catch(()=>({}));
+    if(status===404 || (e.error||{}).status==="FAILED_PRECONDITION") status = 409;
+  }
+  return {ok:res.ok, status, sent};
+}
+const googleProvider = m => { const p = new m.GoogleAuthProvider(); p.setCustomParameters({prompt:"select_account"}); return p; };
+/* сайт відкрили всередині Telegram, Instagram тощо: у таких вікнах Google вхід забороняє */
+const inApp = () => /Telegram|Instagram|FBAN|FBAV|FB_IAB|; wv\)/.test(navigator.userAgent||"") || (/iPhone|iPad/.test(navigator.userAgent||"") && !/Safari\//.test(navigator.userAgent));
+/* причина, чому вікно Google не спрацювало */
+function loginErr(e){
+  const c = (e && e.code) || "";
+  if(c==="auth/cancelled-popup-request") return; // натиснули ще раз — працює вже нове вікно
+  if(c==="auth/popup-closed-by-user" || c==="auth/user-cancelled") setSyncMsg("Вхід скасовано.");
+  else if(c==="auth/popup-blocked") setSyncMsg("Браузер не дав відкрити вікно Google — натисни кнопку ще раз або дозволь спливаючі вікна.");
+  else if(c==="auth/user-mismatch") setSyncMsg("Це інший акаунт Google — вибери той самий, з яким увійшли тут.");
+  else if((e && e.net) || c==="auth/network-request-failed") setSyncMsg("Немає зв'язку з Google — перевір інтернет і спробуй ще раз.");
+  else setSyncMsg("Не вдалося увійти ({0}). Спробуй ще раз трохи згодом.", c.replace("auth/","") || (e && (e.key || e.message)) || "?");
+}
+async function loginGoogle(){
+  setSyncMsg("Відкриваю вхід через Google…");
+  let u;
+  try{
+    const {m, auth} = await fbLoad();
+    auth.languageCode = prefs.ui;
+    u = (await m.signInWithPopup(auth, googleProvider(m))).user;
+  }catch(e){ return loginErr(e); }
+  fbOut = false;
+  setSyncMsg("Перевіряю хмару…");
+  await connectTo({kind:"google", uid:u.uid, email:u.email||"", owner:"", repo:"", token:""});
+}
+/* sync.bye лишається, поки Google справді не забуде вхід у цьому браузері: без інтернету вийти не вдасться, тоді повторимо при відкритті */
+async function fbForget(){
+  fbSeen = null; fbOut = false;
+  try{
+    const {m, auth} = await fbLoad();
+    if(isGoogle()) return; // поки вантажилося, увійшли знову
+    await m.signOut(auth);
+  }catch(e){ return; }
+  if(sync.bye){ sync.bye = false; saveSyncCfg(); }
+}
+/* видалити з хмари все: запис прогресу і сам акаунт на цьому сайті. На пристрої прогрес лишається */
+function wipeCloud(btn){
+  armConfirm(btn, async ()=>{
+    const uid = sync.uid;
+    let m, auth;
+    try{
+      ({m, auth} = await fbLoad());
+      if(!auth.currentUser || auth.currentUser.uid!==uid){ fbOut = true; return cloudErr(401); }
+      await m.reauthenticateWithPopup(auth.currentUser, googleProvider(m)); // Google дозволяє видалення лише одразу після входу
+    }catch(e){
+      loginErr(e);
+      if(syncBusy) syncFree().then(()=>loginErr(e)); // фонова перевірка не має затерти пояснення своїм «Синхронізовано»
+      return;
+    }
+    setSyncMsg("Видаляю з хмари…");
+    if(!await syncFree()) return;
+    if(sync.uid!==uid) return setSyncMsg("");
+    syncBusy = true;
+    let ok = false;
+    try{
+      /* спершу забираємо сюди те, що встигли записати інші пристрої: після видалення воно лишиться тільки тут */
+      const r = await fbRead().catch(e=>{ if(e && (e.net || e.old)) throw e; return {status:200}; }); // пошкоджений запис теж можна видалити, а непрочитаний — ні
+      if(r.remote) reconcile(r.remote);
+      unsaved = true; flush();
+      if(unsaved){ syncBusy = false; return setSyncMsg("Пам'ять браузера заповнена, тому нічого не видалено."); } // забране сюди не збереглося
+      const res = r.status===200 || r.status===404 ? await fbFetch(uid, "", "DELETE") : r;
+      ok = res.ok || res.status===404;
+      if(!ok && res.status===401) cloudErr(401);
+      else if(!ok) setSyncMsg("Хмара відповіла помилкою {0}, тому нічого не видалено. Спробуй пізніше.", res.status);
+      else await m.deleteUser(auth.currentUser).catch(()=>{});
+    }catch(e){ syncErr(e, "Немає зв'язку з GitHub — нічого не змінено, спробуй ще раз"); }
+    syncBusy = false;
+    if(!ok) return;
+    unlink();
+    sync.wasUid = ""; saveSyncCfg(); // видалили самі — при новому вході про це вже не питаємо
+    setSyncMsg("Дані з хмари видалено. На цьому пристрої прогрес лишився.");
+    showSyncResult();
+  });
+}
+/* помилка доступу чи сервера: для входу через Google пояснення свої */
+function cloudErr(status, key, ghDenied){
+  const denied = status===401 || status===403;
+  if(!isGoogle()) return denied && ghDenied ? setSyncMsg(ghDenied) : setSyncMsg(key, status);
+  if(status===401){
+    setSyncMsg("Вхід через Google застарів — увійди ще раз.");
+    redrawBox("sync-box", syncCard()); // з'явиться кнопка «Увійти ще раз»; решту екрана не чіпаємо
+  }
+  else if(status===403) setSyncMsg("Хмара не дала доступу до прогресу. Тут він збережений.");
+  else if(status===429) setSyncMsg(syncLinked() ? "Безкоштовний ліміт хмари на сьогодні вичерпано. Прогрес збережений тут і відправиться пізніше." :
+    "Безкоштовний ліміт хмари на сьогодні вичерпано. Прогрес лишився тут; підключи ще раз завтра.");
+  else if(status===413) setSyncMsg("Прогрес завеликий для хмари. Тут він збережений; зроби резервну копію.");
+  else setSyncMsg(key, status);
+}
 /* помилка з текстом, який можна перекласти: ключ і підстановки для T() */
 const keyErr = (...key) => Object.assign(new Error(key[0]), {key});
 function syncErr(e, netMsg){
   if(e && e.net) setSyncMsg(netMsg);
   else setSyncMsg("Помилка синхронізації: {0}. Прогрес збережений локально", (e && (e.key || e.message)) || "?");
 }
+/* ті самі повідомлення для тих, хто увійшов через Google: замість GitHub — хмара */
+const CLOUD = {
+"Дані є і на GitHub, і на цьому пристрої — обери, що з ними зробити.":"Дані є і в хмарі, і на цьому пристрої — обери, що з ними зробити.",
+"GitHub відповів помилкою {0}":"Хмара відповіла помилкою {0}",
+"Підтягнуто свіжіший прогрес з репозиторію ✓ {0}":"Підтягнуто свіжіший прогрес із хмари ✓ {0}",
+"Підключено ✓ (у репозиторії ще немає даних)":"Підключено ✓ (у хмарі ще немає даних)",
+"Перевіряю репозиторій…":"Перевіряю хмару…",
+"Немає зв'язку з GitHub — працюю локально":"Немає зв'язку з хмарою — працюю локально",
+"Зберігаю в репозиторій…":"Зберігаю в хмару…",
+"Немає зв'язку з GitHub — зміни збережені локально":"Немає зв'язку з хмарою — зміни збережені локально",
+"Підтягнуто прогрес з репозиторію ✓ {0}":"Підтягнуто прогрес із хмари ✓ {0}",
+"Немає зв'язку з GitHub — спробуй підключити ще раз":"Немає зв'язку з хмарою — спробуй підключити ще раз",
+"Беру з GitHub…":"Беру з хмари…",
+"На GitHub уже нема даних — можна залишити ті, що на цьому пристрої.":"У хмарі вже нема даних — можна залишити ті, що на цьому пристрої.",
+"Поки ти обирав, прогрес на GitHub змінився — глянь на цифри ще раз.":"Поки ти обирав, прогрес у хмарі змінився — глянь на цифри ще раз.",
+"Немає зв'язку з GitHub — нічого не змінено, спробуй ще раз":"Немає зв'язку з хмарою — нічого не змінено, спробуй ще раз",
+"☁️ На GitHub":"☁️ У хмарі",
+"Взяти з GitHub":"Взяти з хмари",
+"Прогрес на GitHub заміниться, і інші пристрої теж отримають ці дані.":"Прогрес у хмарі заміниться, і інші пристрої теж отримають ці дані."
+};
+const forCloud = key => (isGoogle() && CLOUD[key]) || key;
 /* key — рядок для T(); запам'ятовуємо його, щоб повідомлення переклалося разом з інтерфейсом */
 function setSyncMsg(key, ...args){
+  key = forCloud(key);
   syncKey = key ? [key, ...args] : null;
   syncMsg = key ? T(key, ...args) : "";
   const el = document.getElementById("sync-status");
@@ -1227,20 +1528,28 @@ async function syncRemote(silent, start, offline){
   syncBusy = true;
   const id = linkId(), left = () => id!==linkId() || !syncLinked(); // поки чекали, синхронізацію змінили чи вимкнули
   if(!silent) setSyncMsg(start);
+  let done = false;
   try{
     let took = false;
     for(let n = 0; ; n++){
-      const r = await ghRead();
+      const r = await readRemote();
       if(left()) break;
-      if(r.status===401 || r.status===403){ setSyncMsg("Помилка доступу — перевір токен і його права (Contents: Read and write)"); break; }
-      if(r.status!==200 && r.status!==404){ setSyncMsg("GitHub відповів помилкою {0}", r.status); break; }
+      if(r.status!==200 && r.status!==404){ cloudErr(r.status, "GitHub відповів помилкою {0}", "Помилка доступу — перевір токен і його права (Contents: Read and write)"); break; }
+      if(r.status===404 && isGoogle() && state.linked===id){ // запис був, а тепер нема: дані з хмари видалили на іншому пристрої
+        unlink();
+        if(sync.was){ sync.wasUid = "-"; saveSyncCfg(); } // при новому вході спитаємо, чи відправляти знову (див. wipedAccount)
+        try{ localStorage.removeItem(HKEY); }catch(e){} // підказка на головній знову потрібна
+        setSyncMsg("Дані з хмари видалено на іншому пристрої, тому синхронізацію вимкнено. Тут прогрес лишився.");
+        if(["library","settings"].includes(view.screen)) render();
+        break;
+      }
       lastSha = r.status===200 ? r.sha : null;
       if(r.status===200){
         if(foreign(r.remote)){ await relink(); return; }
         const d = reconcile(r.remote);
         if(d.took){ took = true; if(backend!=="none") flush(); renderData(); }
         if(!d.push){
-          markSynced(id, state.updated);
+          markSynced(id, state.updated); done = true;
           setSyncMsg(took ? "Підтягнуто свіжіший прогрес з репозиторію ✓ {0}" : "Синхронізовано ✓ {0}", timeStr());
           break;
         }
@@ -1248,22 +1557,23 @@ async function syncRemote(silent, start, offline){
       const w = await putState(lastSha);
       if(left()) break;
       if(w.ok){
-        markSynced(id, w.sent);
+        markSynced(id, w.sent); done = true;
         setSyncMsg(took ? "Прогрес двох пристроїв об'єднано ✓ {0}" : "Синхронізовано ✓ {0}", timeStr());
         break;
       }
       if(w.status===409 && n<3) continue;
-      if(w.status===401 || w.status===403) setSyncMsg("Помилка доступу — перевір токен");
-      else setSyncMsg("Не вдалося записати ({0}) — спробую пізніше", w.status);
+      cloudErr(w.status, "Не вдалося записати ({0}) — спробую пізніше", "Помилка доступу — перевір токен");
       break;
     }
-  }catch(e){ syncErr(e, offline); }
+  }catch(e){ if(!left()) syncErr(e, offline); }
   syncBusy = false;
+  return done; // true — хмара щойно підтвердила, що в неї є все наше
 }
 const pullRemote = silent => syncRemote(silent, "Перевіряю репозиторій…", "Немає зв'язку з GitHub — працюю локально");
 const pushRemote = silent => syncRemote(silent, "Зберігаю в репозиторій…", "Немає зв'язку з GitHub — зміни збережені локально");
 /* один запис progress.json; sent = версія даних, яка поїхала */
 async function putState(sha, s = state){
+  if(isGoogle()) return fbPut(sha, s);
   const sent = s.updated;
   const body = { message:"progress "+new Date().toISOString(), branch:sync.branch, content: b64enc(stateText(s)) };
   if(sha) body.sha = sha;
@@ -1639,6 +1949,46 @@ function importDeck(lang, level, jsonText){
   return {deck, added, dup, dupOther, upd, autoKnown};
 }
 
+/* ---------- готовий словник ----------
+   Блоки для тих, у кого ще нічого нема: words/<мова>-<рівень>-<мова перекладу>.json, формат той самий, що й у порцій від Claude.
+   n — скільки там карток, parts — скільки порцій по 100 вони замінюють */
+const READY = { "en-uk": {A1:{n:844, parts:8}, A2:{n:541, parts:8}} };
+const readyFor = (id, to) => READY[id+"-"+to] || {};
+function readyLevels(){
+  return Object.keys(readyFor(learnId(), prefs.to)).filter(l=>!findDeck(prefs.from, l));
+}
+function readyBox(){
+  const r = readyFor(learnId(), prefs.to), lv = readyLevels();
+  if(!lv.length) return "";
+  return "<div class='card' style='margin-top:14px'><b>"+T("Готовий словник")+"</b>"+
+    "<p class='sub'>"+T("Щоб не збирати слова самому, візьми готовий блок: слова й фрази рівня з українським перекладом і прикладами.")+"</p>"+
+    lv.map(l=>"<button class='btn block' style='margin-top:8px' onclick='takeReady(\""+l+"\",this)'>"+T("Узяти {0} · карток: {1}", l, r[l].n)+"</button>").join("")+
+    "<div id='ready-err' class='notice'></div></div>";
+}
+async function takeReady(level, btn){
+  const lang = prefs.from, to = prefs.to, id = langId(lang), set = readyFor(id, to)[level], label = btn.textContent;
+  if(!set || btn.disabled) return;
+  btn.disabled = true;
+  btn.textContent = T("Завантажую…");
+  let text = "";
+  try{ // сторінку могли відкрити файлом з диска — тоді беремо словник із сайту
+    const r = await fetch((location.protocol==="file:" ? "https://ardunavt.github.io/lyrics-trainer/" : "")+"words/"+id+"-"+level.toLowerCase()+"-"+to+".json");
+    if(r.ok) text = await r.text();
+  }catch(e){}
+  const r = text ? importDeck(lang, level, text) : {err:T("Не вдалося завантажити готовий словник. Перевір інтернет і спробуй ще раз.")};
+  if(r.err){
+    btn.disabled = false;
+    btn.textContent = label;
+    const e = document.getElementById("ready-err");
+    if(e) e.textContent = r.err;
+    return;
+  }
+  if((r.deck.parts||0)<set.parts){ r.deck.parts = set.parts; save(); } // наступний промпт попросить слова вже після цього блока
+  syncPushNow();
+  if(view.screen!=="library") return; // поки завантажувалося, відкрили інше — не перебиваємо
+  go("song",{songId:r.deck.id, tab:"word", flash:importNote(r), home:"dict"});
+}
+
 /* ---------- demo song (вигаданий текст, не реальна пісня) ----------
    слово: [слово, артикль, українською, російською, рядок]; вираз: [вираз, українською, російською, рядок] */
 const DEMO = {
@@ -1707,6 +2057,20 @@ function render(){
   if(view.screen==="settings") return rSettings();
 }
 
+/* хто вже вчиться без входу, має знати, що прогрес живе лише в цьому браузері; ✕ прибирає підказку назавжди */
+const HKEY = "lyrics-trainer-nohint";
+function loginHint(){
+  if(!canGoogle() || syncOn() || !allCols().some(c=>c.items.some(i=>i.status!=="new"))) return "";
+  try{ if(localStorage.getItem(HKEY)) return ""; }catch(e){ return ""; }
+  return "<div class='notice' id='login-hint' style='display:flex;gap:8px;align-items:flex-start'>"+
+    "<span style='flex:1;cursor:pointer' onclick=\"go('settings')\">☁️ "+T("Прогрес зберігається лише в цьому браузері. Щоб не загубити його і вчитися на різних пристроях, увійди через Google у ⚙️ Налаштуваннях.")+"</span>"+
+    "<button class='btn small ghost' aria-label='"+T("Прибрати підказку")+"' onclick='hideHint()'>✕</button></div>";
+}
+function hideHint(){
+  try{ localStorage.setItem(HKEY, "1"); }catch(e){}
+  document.getElementById("login-hint").remove();
+}
+
 function rLibrary(){
   if(!view.home) view.home = "songs";
   let html = "<div class='topbar'><h1>"+T("Пісенний тренажер")+"</h1>"+
@@ -1715,6 +2079,8 @@ function rLibrary(){
   if(!storageOk) html += "<div class='notice'>"+T("Сховище недоступне — дані живуть лише до закриття сторінки.")+"</div>";
   if(syncOn() && !syncLinked()) html += "<div class='notice' style='cursor:pointer' onclick=\"go('settings')\">☁️ "+
     (pendingLink ? T("Синхронізація чекає на твій вибір — відкрий ⚙️ Налаштування.") : T("Синхронізація не підключена — перевір у ⚙️ Налаштуваннях."))+"</div>";
+  if(isGoogle() && fbOut) html += "<div class='notice' style='cursor:pointer' onclick=\"go('settings')\">☁️ "+T("Вхід через Google застарів — відкрий ⚙️ Налаштування й увійди ще раз.")+"</div>";
+  html += loginHint();
   html += langLine();
   const today = state.daily[dayKey()]||0;
   const stk = streakDays();
@@ -1743,7 +2109,8 @@ function rLibrary(){
     if(!scope.length){
       html += "<div class='card center' style='margin-top:14px'>"+otherLangsNote()+
         "<p class='sub'>"+(DEMO[learnId()] ? T("Поки що порожньо. Додай першу пісню або спробуй демо.") : T("Поки що порожньо. Додай першу пісню."))+"</p>"+
-        (DEMO[learnId()] ? "<button class='btn block' onclick='loadDemo()'>"+T("Спробувати демо-пісню")+"</button>" : "")+"</div>";
+        (DEMO[learnId()] ? "<button class='btn block' onclick='loadDemo()'>"+T("Спробувати демо-пісню")+"</button>" : "")+
+        (readyLevels().length ? "<button class='btn block' style='margin-top:8px' onclick=\"go('library',{home:'dict'})\">"+T("📚 Узяти готовий словник")+"</button>" : "")+"</div>";
     }
     html += "<div style='margin-top:14px'>";
     for(const s of scope){
@@ -1764,8 +2131,9 @@ function rLibrary(){
         html += colCard(d, esc(d.level), T("{0} слів", w)+(p ? " · "+T("{0} фраз", p) : ""));
       }
     }
+    html += readyBox();
   }
-  html += "</div><div class='footer-note'>"+T("Пісні і словник — окремі блоки, але слово, вивчене в одному, зараховується і в іншому.")+" · v2.0</div>";
+  html += "</div><div class='footer-note'>"+T("Пісні і словник — окремі блоки, але слово, вивчене в одному, зараховується і в іншому.")+" · v2.2</div>";
   app.innerHTML = html;
 }
 function colCard(s, title, sub){
@@ -1908,12 +2276,15 @@ function doDictImport(){
   const r = importDeck(lang, level, document.getElementById("dict-json").value);
   if(r.err){ document.getElementById("dict-err").textContent = r.err; return; }
   syncPushNow();
+  go("song",{songId:r.deck.id, tab:"word", flash:importNote(r), home:"dict"});
+}
+function importNote(r){
   let msg = T("Додано нових карток: {0}", r.added);
   if(r.dupOther) msg += " · "+T("вже були в інших блоках цієї мови: {0}", r.dupOther);
   if(r.dup) msg += " · "+T("дублікатів у цьому блоці: {0}", r.dup);
   if(r.upd) msg += " · "+T("оновлено даних наявних карток: {0}", r.upd);
   if(r.autoKnown) msg += " · "+T("уже вивчених (позначені «знаю»): {0}", r.autoKnown);
-  go("song",{songId:r.deck.id, tab:"word", flash:msg, home:"dict"});
+  return msg;
 }
 function addMoreWords(){
   const s = songById(view.songId);
@@ -2333,27 +2704,52 @@ function rStats(){
 }
 
 /* ---------- налаштування ---------- */
+/* картка синхронізації: вхід через Google, а для своїх репозиторіїв — GitHub */
+function syncCard(){
+  const status = on => "<div id='sync-status' class='sub' style='margin-top:10px'>"+esc(syncMsg || (syncLinked() ? on : T("Не підключено")))+"</div>";
+  const red = "style='margin-top:8px;background:transparent;border-color:var(--red);color:var(--red-t)'";
+  if(isGoogle()) return "<div class='card'>"+
+    "<p class='sub' style='margin-top:0'>"+T("Акаунт Google: {0}", "<b style='color:var(--text);overflow-wrap:anywhere'>"+esc(sync.email || "?")+"</b>")+"</p>"+
+    (fbOut ? "<button class='btn primary block' onclick='loginGoogle()'>"+T("Увійти ще раз")+"</button>" :
+      syncLinked() ? "<button class='btn block' onclick='syncNow()'>"+T("Синхронізувати зараз")+"</button>" :
+      pendingLink ? "" : "<button class='btn primary block' onclick='retryLink()'>"+T("Підключити")+"</button>")+
+    status(T("Підключено до {0}", "Google"))+linkBox()+
+    (pendingLink ? "" : "<button class='btn small block' "+red+" onclick='disconnectSync(this)'>"+T("Вийти")+"</button>"+
+      "<p class='sub' style='margin-top:6px'>"+T("Після виходу прогрес лишиться в цьому браузері.")+"</p>"+
+      (syncLinked() && !fbOut ? "<details style='margin-top:12px'><summary class='sub' style='cursor:pointer'>"+T("Інші дії")+"</summary>"+
+        "<button class='btn small block' "+red+" onclick='leaveClean(this)'>"+T("Вийти і стерти прогрес у цьому браузері")+"</button>"+
+        "<p class='sub' style='margin-top:6px'>"+T("Для чужого комп'ютера: у хмарі все лишиться.")+"</p>"+
+        "<button class='btn small block' "+red+" onclick='wipeCloud(this)'>"+T("Видалити мої дані з хмари")+"</button>"+
+        "<p class='sub' style='margin-top:6px'>"+T("Прогрес лишиться тільки в цьому браузері. Google ще раз попросить підтвердити вхід.")+"</p></details>" : ""))+
+    "</div>";
+  const gh = "<p class='sub' style='margin-top:0'>"+T("Прогрес зберігатиметься у файл progress.json твого репозиторію і підтягуватиметься на всіх пристроях.")+"</p>"+
+    "<input id='gh-owner' class='field' placeholder='"+T("Нік на GitHub")+"' value='"+esc(sync.owner)+"'>"+
+    "<input id='gh-repo' class='field' placeholder='"+T("Назва репозиторію (lyrics-trainer)")+"' value='"+esc(sync.repo)+"'>"+
+    "<input id='gh-token' class='field' type='password' placeholder='"+T("Токен доступу (github_pat_...)")+"' value='"+esc(sync.token)+"'>"+
+    "<div class='row'>"+
+    "<button class='btn "+(syncOn() ? "primary" : "")+"' onclick='connectSync()'>"+(syncLinked()?T("Оновити й перевірити"):T("Підключити"))+"</button>"+
+    (syncLinked()?"<button class='btn' onclick='syncNow()'>"+T("Синхронізувати зараз")+"</button>":"")+
+    "</div>"+
+    (syncOn() && !pendingLink?"<button class='btn small block' "+red+" onclick='disconnectSync(this)'>"+T("Вимкнути синхронізацію")+"</button>":"");
+  const note = "<p class='sub' style='margin-top:8px'>"+T("Токен зберігається лише на цьому пристрої і не потрапляє в експорт чи репозиторій. На кожному новому пристрої його треба ввести один раз.")+"</p>";
+  if(syncOn() || !canGoogle()) return "<div class='card'>"+gh+status(T("Підключено до {0}", sync.owner+"/"+sync.repo))+linkBox()+note+
+    (syncOn() && canGoogle() ? "<p class='sub'>"+T("Щоб перейти на вхід через Google, спершу вимкни синхронізацію з GitHub.")+"</p>" : "")+"</div>";
+  return "<div class='card'>"+
+    "<p class='sub' style='margin-top:0'>"+T("Увійди — і прогрес буде однаковий на всіх твоїх пристроях. Без входу він лишається тільки в цьому браузері.")+"</p>"+
+    (inApp() ? "<p class='sub' style='color:var(--yellow-t)'>"+T("Схоже, сайт відкрито всередині іншого застосунку, а там Google не дає увійти. Відкрий цю сторінку в Chrome або Safari.")+"</p>" : "")+
+    "<button class='btn primary block' onclick='loginGoogle()'>"+T("Увійти через Google")+"</button>"+
+    status("")+
+    "<p class='sub' style='margin-top:8px'>"+T("Google передасть сайту лише ім'я, пошту й фото профілю. У хмарі зберігаються твої пісні, слова і прогрес: їх бачиш ти і технічно може бачити власник сайту. Видалити їх можна будь-коли.")+"</p>"+
+    "<details"+(sync.owner || sync.repo || sync.token ? " open" : "")+" style='margin-top:12px'><summary class='sub' style='cursor:pointer'>"+T("Або через власний репозиторій на GitHub")+"</summary><div style='margin-top:10px'>"+gh+note+"</div></details></div>";
+}
 function rSettings(){
   view.otherLang = false;
   let html = "<div class='topbar'><h1>"+T("Налаштування")+"</h1>"+
     "<button class='btn small ghost' onclick=\"go('library')\">"+T("← Назад")+"</button></div>"+
     "<h2 style='margin-top:0'>"+T("🌐 Мови")+"</h2><div class='card' id='lang-box'>"+langBox()+"</div>"+
     "<h2>"+T("🎨 Тема")+"</h2><div class='card' id='theme-box'>"+themeBox()+"</div>";
-  html += "<h2>"+T("☁️ Синхронізація з GitHub")+"</h2>"+
-    "<div class='card'>"+
-    "<p class='sub' style='margin-top:0'>"+T("Прогрес зберігатиметься у файл progress.json твого репозиторію і підтягуватиметься на всіх пристроях.")+"</p>"+
-    "<input id='gh-owner' class='field' placeholder='"+T("Нік на GitHub")+"' value='"+esc(sync.owner)+"'>"+
-    "<input id='gh-repo' class='field' placeholder='"+T("Назва репозиторію (lyrics-trainer)")+"' value='"+esc(sync.repo)+"'>"+
-    "<input id='gh-token' class='field' type='password' placeholder='"+T("Токен доступу (github_pat_...)")+"' value='"+esc(sync.token)+"'>"+
-    "<div class='row'>"+
-    "<button class='btn primary' onclick='connectSync()'>"+(syncLinked()?T("Оновити й перевірити"):T("Підключити"))+"</button>"+
-    (syncLinked()?"<button class='btn' onclick='syncNow()'>"+T("Синхронізувати зараз")+"</button>":"")+
-    "</div>"+
-    (syncOn() && !pendingLink?"<button class='btn small block' style='margin-top:8px;background:transparent;border-color:var(--red);color:var(--red-t)' onclick='disconnectSync(this)'>"+T("Вимкнути синхронізацію")+"</button>":"")+
-    "<div id='sync-status' class='sub' style='margin-top:10px'>"+esc(syncMsg || (syncLinked()?T("Підключено до {0}", sync.owner+"/"+sync.repo):T("Не підключено")))+"</div>"+
-    linkBox()+
-    "<p class='sub' style='margin-top:8px'>"+T("Токен зберігається лише на цьому пристрої і не потрапляє в експорт чи репозиторій. На кожному новому пристрої його треба ввести один раз.")+"</p>"+
-    "</div>";
+  html += "<h2>"+T("☁️ Синхронізація")+"</h2><div id='sync-box'>"+syncCard()+"</div>";
+  if(canGoogle() && !syncOn()) fbLoad().catch(()=>{}); // заздалегідь: Safari відкриває вікно входу лише одразу після натискання
   html += "<h2>"+T("💾 Резервна копія")+"</h2>"+
     "<p class='sub'>"+T("Експортуй дані перед оновленням додатку або для перенесення на інший пристрій.")+"</p>"+
     "<div class='row'>"+
@@ -2383,32 +2779,60 @@ async function connectSync(){
   setSyncMsg("Перевіряю доступ…");
   /* новий токен для того самого репозиторію зберігаємо одразу: GitHub показує його лише раз */
   if(token && syncOn() && (owner+"/"+repo).toLowerCase()===linkId()){ sync.token = token; saveSyncCfg(); }
-  for(let i=0; i<50 && syncBusy; i++) await new Promise(r=>setTimeout(r,200)); // чекаємо, поки закінчиться фоновий запит
-  if(syncBusy){ setSyncMsg("GitHub довго не відповідає — спробуй ще раз трохи згодом."); return; }
+  await connectTo({kind:"", uid:"", email:"", owner, repo, token});
+}
+/* чекає, поки закінчиться фоновий запит */
+async function syncFree(){
+  for(let i=0; i<50 && syncBusy; i++) await new Promise(r=>setTimeout(r,200));
+  if(syncBusy) setSyncMsg("Попередній запит ще не закінчився — спробуй ще раз трохи згодом.");
+  return !syncBusy;
+}
+/* перед виходом чи зміною акаунта запам'ятовуємо, чий тут прогрес. Якщо поточний акаунт із цими даними ще не узгоджено, вони не його */
+function keepOwner(){
+  if(!hasData(state)) sync.was = sync.wasUid = ""; // нічого не лишилося — і власника нема
+  else if(isGoogle() && (syncLinked() || !sync.was)){ sync.was = sync.email; sync.wasUid = sync.uid; }
+}
+/* дані в цьому браузері тепер належать поточному акаунту */
+function ownData(){
+  if(!isGoogle() || !sync.was) return;
+  sync.was = sync.wasUid = ""; saveSyncCfg();
+}
+const otherOwner = () => isGoogle() && !!sync.was && sync.was!==sync.email;
+const wipedAccount = () => isGoogle() && sync.was===sync.email && !!sync.wasUid && sync.wasUid!==sync.uid;
+async function connectTo(cfg){
+  if(!await syncFree()) return;
   takeStored();
   const before = linkId(), wasOn = syncOn();
-  sync.owner = owner; sync.repo = repo; sync.token = token;
+  keepOwner();
+  Object.assign(sync, cfg, cfg.kind==="google" ? {bye:false} : {});
   pendingLink = null;
-  /* інший репозиторій — старе узгодження більше не діє, навіть якщо потім повернутися назад */
+  /* інший репозиторій чи акаунт — старе узгодження більше не діє, навіть якщо потім повернутися назад */
   if(before!==linkId() || (!wasOn && state.linked===undefined)){ state.linked = ""; if(backend!=="none") flush(); }
   saveSyncCfg();
   if(!syncOn()){ setSyncMsg("Заповни всі три поля."); return; }
   if(syncLinked()){
     await pullRemote(false);
     if(view.screen==="settings") showSyncResult(); // на інших екранах нічого не змінилось або pullRemote вже оновив
-  } else { await linkRepo(); showSyncResult(); }
+  } else await retryLink();
+}
+async function retryLink(){
+  if(isGoogle()) setSyncMsg("Перевіряю репозиторій…");
+  await (syncLinked() ? pullRemote(false) : linkRepo()); // підключити вже могла сусідня вкладка
+  showSyncResult();
 }
 function showSyncResult(){
   if(view.screen!=="settings") return renderData();
   go("settings");
-  document.getElementById(pendingLink ? "link-box" : "sync-status").scrollIntoView({block:"center"}); // щоб було видно результат
+  const el = document.getElementById("link-box") || document.getElementById("sync-status");
+  el.scrollIntoView({block: el.offsetHeight>window.innerHeight ? "start" : "center"}); // щоб було видно результат
 }
 /* читання для підключення: {ok, sha, remote}; про помилку повідомляє сам. remote=null — файлу ще нема */
 async function readForLink(){
   const id = linkId();
-  const res = await ghRead();
+  const res = await readRemote();
   let code = res.status;
-  if(code===404){
+  if(code===404 && isGoogle()) code = 200; // нова людина: запису в хмарі ще нема
+  else if(code===404){
     /* 404 = або ще нема progress.json, або нема самого репозиторію чи доступу до нього */
     const r = await ghFetch("https://api.github.com/repos/"+sync.owner+"/"+sync.repo, {headers: ghHeaders()});
     code = r.ok ? 200 : (r.status===404 ? "norepo" : r.status);
@@ -2416,12 +2840,12 @@ async function readForLink(){
   if(id!==linkId() || !syncOn()) return {ok:false, gone:true}; // поки чекали, синхронізацію вимкнули
   if(code===200) return {ok:true, sha:res.sha||null, remote:res.remote||null};
   if(code==="norepo") setSyncMsg("Репозиторій {0} не знайдено — перевір нік, назву і чи має токен до нього доступ", sync.owner+"/"+sync.repo);
-  else if(code===401 || code===403) setSyncMsg("Помилка доступу — перевір токен і його права (Contents: Read and write)");
-  else setSyncMsg("GitHub відповів помилкою {0}", code);
+  else cloudErr(code, "GitHub відповів помилкою {0}", "Помилка доступу — перевір токен і його права (Contents: Read and write)");
   return {ok:false};
 }
 function setLinked(upd){
   pendingLink = null; state.linked = linkId(); state.synced = upd;
+  ownData();
   if(backend!=="none") flush();
 }
 function applyRemote(remote){
@@ -2441,8 +2865,7 @@ async function uploadFirst(r, next){
   const w = await putState(r.sha, next || state);
   if(id!==linkId() || !syncOn()) return false;
   if(!w.ok){
-    if(w.status===401 || w.status===403) setSyncMsg("Помилка доступу — токен не має права запису (Contents: Read and write)");
-    else setSyncMsg("Не вдалося записати ({0}) — спробуй ще раз", w.status);
+    cloudErr(w.status, "Не вдалося записати ({0}) — спробуй ще раз", "Помилка доступу — токен не має права запису (Contents: Read and write)");
     return false;
   }
   if(next){
@@ -2464,8 +2887,13 @@ async function linkRepo(){
     const r = await readForLink();
     if(r.ok){
       if(!hasData(r.remote)){
-        if(hasData(state)) await uploadFirst(r, r.remote && r.remote.gone ? supersede(state, r.remote, Math.max(Date.now(), (r.remote.updated||0)+1, (state.updated||0)+1)) : null);
+        if(hasData(state) && (otherOwner() || wipedAccount())){
+          state.linked = ""; pendingLink = {songs:[], decks:[], updated:(r.remote && r.remote.updated)||0};
+          setSyncMsg(otherOwner() ? "У цьому браузері є прогрес з іншого акаунта — обери, що з ним зробити." : "Дані цього акаунта видалили з хмари — обери, що робити далі.");
+        }
+        else if(hasData(state)) await uploadFirst(r, r.remote && r.remote.gone ? supersede(state, r.remote, Math.max(Date.now(), (r.remote.updated||0)+1, (state.updated||0)+1)) : null);
         else {
+          ownData();
           state.linked = undefined; if(backend!=="none") flush(); // узгоджувати ще нема чого — перевіримо, коли дані з'являться
           setSyncMsg("Підключено ✓ (у репозиторії ще немає даних)");
         }
@@ -2512,36 +2940,96 @@ function cancelLink(){
   setSyncMsg("Не підключено — дані не змінено.");
   showSyncResult();
 }
+const LINK_BOX = "<div id='link-box' style='border:1px solid var(--accent2);border-radius:12px;padding:12px;margin-top:12px'>";
+const ownerNote = () => T("Раніше тут був вхід з акаунтом {0}, тож це може бути його прогрес.", "<b style='color:var(--text);overflow-wrap:anywhere'>"+esc(sync.was)+"</b>");
+/* у браузері лишився прогрес попередньої людини, а в новому акаунті ще порожньо */
+function otherBox(){
+  return LINK_BOX+"<b>"+T("Чий це прогрес?")+"</b>"+
+    "<p class='sub' style='margin:8px 0 12px'>"+ownerNote()+"</p>"+
+    "<button class='btn primary block' onclick='keepLocal()'>"+T("Це мій — перенести в новий акаунт")+"</button>"+
+    "<button class='btn block' style='margin-top:8px;background:transparent;border-color:var(--red);color:var(--red-t)' onclick='startClean(this)'>"+T("Не мій — почати з чистого")+"</button>"+
+    "<p class='sub' style='margin:4px 0 10px'>"+T("Прогрес зітреться з цього браузера. Якщо він комусь потрібен, спершу зроби резервну копію нижче.")+"</p>"+
+    "<button class='btn small block ghost' onclick='cancelLink()'>"+T("Скасувати")+"</button></div>";
+}
+/* дані цього акаунта видалили на іншому пристрої, а тут вони ще є: самі назад не відправляємо */
+function wipedBox(){
+  return LINK_BOX+"<b>"+T("Відправити прогрес у хмару знову?")+"</b>"+
+    "<p class='sub' style='margin:8px 0 12px'>"+T("Дані цього акаунта видалили з хмари, але в цьому браузері прогрес лишився.")+"</p>"+
+    "<button class='btn primary block' onclick='keepLocal()'>"+T("Відправити знову")+"</button>"+
+    "<button class='btn block' style='margin-top:8px' onclick='stayLocal()'>"+T("Лишити тільки тут і вийти")+"</button></div>";
+}
+function stayLocal(){
+  if(syncBusy || !pendingLink) return;
+  unlink();
+  setSyncMsg("Не підключено — дані не змінено.");
+  showSyncResult();
+}
+function startClean(btn){
+  armConfirm(btn, ()=>{
+    if(syncBusy || !pendingLink) return;
+    pendingLink = null;
+    ownData();
+    blankState(undefined); // узгоджувати ще нема чого — перевіримо, коли дані з'являться
+    setSyncMsg("Підключено ✓ (у репозиторії ще немає даних)");
+    showSyncResult();
+  });
+}
 function linkBox(){
   if(!pendingLink) return "";
+  if(!hasData(pendingLink) && (otherOwner() || wipedAccount())) return otherOwner() ? otherBox() : wipedBox();
+  const other = otherOwner();
   const info = s => {
     const cols = (s.songs||[]).concat(s.decks||[]);
     const cards = cols.reduce((n,c)=>n+c.items.length,0), know = cols.reduce((n,c)=>n+counts(c).know,0);
     const d = s.updated ? new Date(s.updated).toLocaleString(prefs.ui==="ru" ? "ru-RU" : "uk-UA",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}) : T("невідомо");
     return T("пісень: {0} · блоків словника: {1}", (s.songs||[]).length, (s.decks||[]).length)+"<br>"+T("карток: {0}, з них «знаю»: {1}", cards, know)+"<br>"+T("остання зміна: {0}", esc(d));
   };
-  return "<div id='link-box' style='border:1px solid var(--accent2);border-radius:12px;padding:12px;margin-top:12px'>"+
-    "<b>"+T("Що зробити з даними?")+"</b>"+
-    "<p class='sub' style='margin:8px 0'><b style='color:var(--text)'>"+T("☁️ На GitHub")+"</b><br>"+info(pendingLink)+"</p>"+
+  return LINK_BOX+"<b>"+T("Що зробити з даними?")+"</b>"+
+    (other ? "<p class='sub' style='margin:8px 0'>⚠️ "+ownerNote()+"</p>" : "")+
+    "<p class='sub' style='margin:8px 0'><b style='color:var(--text)'>"+T(forCloud("☁️ На GitHub"))+"</b><br>"+info(pendingLink)+"</p>"+
     "<p class='sub' style='margin:8px 0 12px'><b style='color:var(--text)'>"+T("📍 На цьому пристрої")+"</b><br>"+info(state)+"</p>"+
-    "<button class='btn primary block' onclick='mergeBoth()'>"+T("Об'єднати все")+"</button>"+
+    "<button class='btn "+(other ? "" : "primary ")+"block' onclick='mergeBoth()'>"+T("Об'єднати все")+"</button>"+
     "<p class='sub' style='margin:4px 0 10px'>"+T("Нічого не зникне: пісні й слова складуться разом, а для спільних слів лишиться пізніша відповідь.")+"</p>"+
-    "<button class='btn block' onclick='takeRemote()'>"+T("Взяти з GitHub")+"</button>"+
-    "<p class='sub' style='margin:4px 0 10px'>"+T("Дані цього пристрою заміняться.")+"</p>"+
+    (other ? "<button class='btn block' style='background:transparent;border-color:var(--red);color:var(--red-t)' onclick='armConfirm(this,takeRemote)'>" : "<button class='btn block' onclick='takeRemote()'>")+T(forCloud("Взяти з GitHub"))+"</button>"+
+    "<p class='sub' style='margin:4px 0 10px'>"+(other ? T("Прогрес зітреться з цього браузера. Якщо він комусь потрібен, спершу зроби резервну копію нижче.") : T("Дані цього пристрою заміняться."))+"</p>"+
     "<button class='btn block' style='background:transparent;border-color:var(--red);color:var(--red-t)' onclick='armConfirm(this,keepLocal)'>"+T("Залишити з цього пристрою")+"</button>"+
-    "<p class='sub' style='margin:4px 0 10px'>"+T("Прогрес на GitHub заміниться, і інші пристрої теж отримають ці дані.")+"</p>"+
+    "<p class='sub' style='margin:4px 0 10px'>"+T(forCloud("Прогрес на GitHub заміниться, і інші пристрої теж отримають ці дані."))+"</p>"+
     "<button class='btn small block ghost' onclick='cancelLink()'>"+T("Скасувати")+"</button></div>";
 }
 function syncNow(){
   clearTimeout(pushT);
   pushRemote(false);
 }
+function unlink(){
+  keepOwner();
+  const {was, wasUid} = sync, bye = isGoogle() || sync.bye;
+  sync = Object.assign(noSync(), {was, wasUid, bye});
+  takeStored(); pendingLink = null; state.linked = ""; if(backend!=="none") flush();
+  lastSha = null; saveSyncCfg(); setSyncMsg("");
+  if(bye) fbForget();
+}
 function disconnectSync(btn){
-  armConfirm(btn, ()=>{
-    sync = { owner:"", repo:"", token:"", branch:"main", path:"progress.json" };
-    takeStored(); pendingLink = null; state.linked = ""; if(backend!=="none") flush();
-    lastSha = null; saveSyncCfg(); setSyncMsg("");
-    go("settings");
+  armConfirm(btn, ()=>{ unlink(); go("settings"); });
+}
+function blankState(linked){
+  session = null;
+  state = {songs:[], decks:[], known:{}, daily:{}, gone:{}, linked}; normState(); touch();
+  if(backend!=="none") flush();
+}
+/* вихід на чужому комп'ютері: стираємо прогрес із браузера, але лише коли все вже є в хмарі */
+function leaveClean(btn){
+  armConfirm(btn, async ()=>{
+    if(!await syncFree()) return;
+    const id = linkId();
+    const sure = await pushRemote(false);
+    if(id!==linkId() || !syncLinked()) return;
+    if((!sure || state.synced!==state.updated) && hasData(state)) return setSyncMsg("Не вдалося звіритися з хмарою, тому нічого не стерто. Спробуй ще раз, коли буде інтернет.");
+    unlink();
+    sync.was = sync.wasUid = ""; saveSyncCfg();
+    blankState("");
+    setSyncMsg("Ти вийшов, прогрес у цьому браузері стерто. У хмарі він лишився.");
+    view.screen = "settings"; // даних уже нема — на інших екранах показувати нічого
+    showSyncResult();
   });
 }
 function exportData(){
@@ -2581,6 +3069,7 @@ load().then(async ()=>{
   await loadTheme();
   await loadPrefs();
   render();
+  if(sync.bye && !isGoogle()) fbForget();
   if(syncLinked()) pullRemote(true);
   else if(syncOn() && !hasData(state)) linkRepo().then(renderData); // тут нема чого губити
 });
