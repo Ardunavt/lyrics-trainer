@@ -38,6 +38,9 @@
   .btn.yellow{background:var(--yellow); border-color:var(--yellow); color:var(--on-yellow);}
   .btn.red{background:var(--red); border-color:var(--red); color:var(--on-red);}
   .btn.block{width:100%; padding:13px;}
+  a.btn{text-decoration:none;}
+  .daily{flex-direction:column; gap:1px; font-size:17px; font-weight:800;}
+  .daily span{font-size:13px; font-weight:500;}
   .row{display:flex; gap:10px;}
   .row .btn{flex:1;}
   .card{background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:16px; margin-bottom:12px;}
@@ -53,6 +56,8 @@
   .chip.g{color:var(--green-t);} .chip.y{color:var(--yellow-t);} .chip.r{color:var(--red-t);}
   textarea{width:100%; min-height:170px; background:var(--surface); color:var(--text);
     border:1px solid var(--line); border-radius:var(--r); padding:12px; font-family:monospace; font-size:13px; resize:vertical;}
+  #lyrics{min-height:120px; font-family:inherit; font-size:14px; margin-bottom:8px;}
+  .answer{min-height:90px; margin:8px 0;}
   textarea:focus, input:focus{outline:2px solid var(--accent2); outline-offset:-1px;}
   .field{width:100%; margin-bottom:8px; background:var(--surface2); color:var(--text);
     border:1px solid var(--line); border-radius:10px; padding:10px; font:inherit;}
@@ -402,7 +407,7 @@ const RU = {
 "Обрати":"Выбрать",
 "Мова інтерфейсу":"Язык интерфейса",
 "Мова перекладу":"Язык перевода",
-"Нею будуть переклади в нових піснях і словах та самі промпти для Claude. Уже додані картки не зміняться.":"На нём будут переводы в новых песнях и словах и сами промпты для Claude. Уже добавленные карточки не изменятся.",
+"Нею будуть переклади в нових піснях і словах та самі запити для чату. Уже додані картки не зміняться.":"На нём будут переводы в новых песнях и словах и сами запросы для чата. Уже добавленные карточки не изменятся.",
 "Мова, яку вчиш":"Язык, который учишь",
 "На головній, у тестах і статистиці видно лише цю мову. Додане іншими мовами не зникає: перемкни назад, і воно повернеться.":"На главной, в тестах и статистике виден только этот язык. Добавленное на других языках не исчезает: переключи обратно, и оно вернётся.",
 "Раніше додане іншими мовами на місці:":"Добавленное раньше на других языках на месте:",
@@ -427,9 +432,7 @@ const RU = {
 "Немає зв'язку з GitHub — зміни збережені локально":"Нет связи с GitHub — изменения сохранены локально",
 "Точно? (натисни ще раз)":"Точно? (нажми ещё раз)",
 "фраза":"фраза",
-"Не вдалося прочитати JSON. Перевір, що скопійовано весь блок від { до }.":"Не удалось прочитать JSON. Проверь, что скопирован весь блок от { до }.",
-"Ці слова — мовою «{0}», а зараз обрано «{1}». Обери вище потрібну мову й натисни «Імпортувати» ще раз.":"Язык этих слов — «{0}», а сейчас выбран «{1}». Выбери выше нужный язык и нажми «Импортировать» ещё раз.",
-"У JSON немає title або списків words/phrases.":"В JSON нет title или списков words/phrases.",
+"Ці слова — мовою «{0}», а зараз обрано «{1}». Обери вище потрібну мову й натисни кнопку внизу ще раз.":"Эти слова — на языке «{0}», а сейчас выбран «{1}». Выбери выше нужный язык и нажми кнопку внизу ещё раз.",
 "Список слів порожній.":"Список слов пуст.",
 "Іменники":"Существительные",
 "Дієслова":"Глаголы",
@@ -440,11 +443,10 @@ const RU = {
 "дієслово":"глагол",
 "прикметник":"прилагательное",
 "прислівник":"наречие",
-"У JSON немає списків words/phrases.":"В JSON нет списков words/phrases.",
 "Усі слова цієї порції вже є в інших блоках мови «{0}» — новий блок не створено.":"Все слова этой порции уже есть в других блоках языка «{0}» — новый блок не создан.",
 "Нових слів нема: {0} вже в цьому блоці":"Новых слов нет: {0} уже в этом блоке",
 ", ще {0} — в інших блоках цієї мови":", ещё {0} — в других блоках этого языка",
-". Скопіюй промпт ще раз — він попросить наступну порцію (№{0}).":". Скопируй промпт ещё раз — он попросит следующую порцию (№{0}).",
+". Скопіюй запит ще раз — він попросить наступну порцію (№{0}).":". Скопируй запрос ещё раз — он попросит следующую порцию (№{0}).",
 "для проби":"для пробы",
 "Статистика":"Статистика",
 "Налаштування":"Настройки",
@@ -457,14 +459,10 @@ const RU = {
 "📚 Словник":"📚 Словарь",
 "+ Додати пісню":"+ Добавить песню",
 "+ Додати слова":"+ Добавить слова",
-"Вчити весь словник":"Учить весь словарь",
-"Тест по словнику":"Тест по словарю",
-"Вчити всі пісні":"Учить все песни",
-"Тест по піснях":"Тест по песням",
 "Поки що порожньо. Додай першу пісню або спробуй демо.":"Пока пусто. Добавь первую песню или попробуй демо.",
 "Поки що порожньо. Додай першу пісню.":"Пока пусто. Добавь первую песню.",
 "Спробувати демо-пісню":"Попробовать демо-песню",
-"Тут будуть великі блоки слів за рівнями мови (A1–C2). Натисни «+ Додати слова», обери мову й рівень — промпт для Claude збереться автоматично, а слова можна доливати порціями по 100.":"Здесь будут большие блоки слов по уровням языка (A1–C2). Нажми «+ Добавить слова», выбери язык и уровень — промпт для Claude соберётся автоматически, а слова можно доливать порциями по 100.",
+"Тут будуть великі блоки слів за рівнями мови (A1–C2). Натисни «+ Додати слова», обери мову й рівень — сайт сам складе запит для чату, а слова можна доливати порціями по 100.":"Здесь будут большие блоки слов по уровням языка (A1–C2). Нажми «+ Добавить слова», выбери язык и уровень — сайт сам составит запрос для чата, а слова можно доливать порциями по 100.",
 "{0} слів":"{0} слов",
 "{0} фраз":"{0} фраз",
 "Пісні і словник — окремі блоки, але слово, вивчене в одному, зараховується і в іншому.":"Песни и словарь — отдельные блоки, но слово, выученное в одном, засчитывается и в другом.",
@@ -477,16 +475,9 @@ const RU = {
 "Нова пісня":"Новая песня",
 "← Назад":"← Назад",
 "Мова пісні":"Язык песни",
-"1. Скопіюй промпт і встав його в чат із Claude разом із текстом пісні.":"1. Скопируй промпт и вставь его в чат с Claude вместе с текстом песни.",
-"2. Отриманий JSON встав сюди і натисни «Імпортувати».":"2. Полученный JSON вставь сюда и нажми «Импортировать».",
-"Скопіювати промпт для чату":"Скопировать промпт для чата",
-"JSON від Claude":"JSON от Claude",
-"Імпортувати":"Импортировать",
 "Переклад: {0}. Змінити можна в ⚙️ Налаштуваннях.":"Перевод: {0}. Изменить можно в ⚙️ Настройках.",
-"Скопійовано ✓":"Скопировано ✓",
 "{0} слів уже у твоєму словнику — позначені як «знаю» автоматично.":"{0} слов уже в твоём словаре — отмечены как «знаю» автоматически.",
 "Додати слова":"Добавить слова",
-"Обери мову і рівень — промпт для Claude збереться автоматично. Слова доливаються порціями по 100: наступна порція продовжує список, дублікати відсіюються самі.":"Выбери язык и уровень — промпт для Claude соберётся автоматически. Слова доливаются порциями по 100: следующая порция продолжает список, дубликаты отсеиваются сами.",
 "Мова":"Язык",
 "Рівень":"Уровень",
 "у блоці вже {0} карток, це буде порція №{1}":"в блоке уже {0} карточек, это будет порция №{1}",
@@ -525,7 +516,6 @@ const RU = {
 "Назад":"Назад",
 "Відсортовано!":"Отсортировано!",
 "Прогін завершено!":"Прогон завершён!",
-"Одне повторення — один крок. Повернися пізніше і прожени ще раз.":"Одно повторение — один шаг. Вернись позже и прогони ещё раз.",
 "повторень: {0}/2":"повторений: {0}/2",
 "Сортування":"Сортировка",
 "Повторення":"Повторение",
@@ -609,7 +599,45 @@ const RU = {
 "Скасувати":"Отмена",
 "Скопійовано в буфер обміну ✓ Збережи цей текст у нотатках.":"Скопировано в буфер обмена ✓ Сохрани этот текст в заметках.",
 "Скопіюй текст вище і збережи його в нотатках.":"Скопируй текст выше и сохрани его в заметках.",
-"Це не схоже на резервну копію — перевір, що вставлено весь текст.":"Это не похоже на резервную копию — проверь, что вставлен весь текст."
+"Це не схоже на резервну копію — перевір, що вставлено весь текст.":"Это не похоже на резервную копию — проверь, что вставлен весь текст.",
+"{0} картка":"{0} карточка",
+"{0} картки":"{0} карточки",
+"{0} карток":"{0} карточек",
+"{0} з {1}":"{0} из {1}",
+"Найближче повторення: {0}, {1}.":"Ближайшее повторение: {0}, {1}.",
+"завтра":"завтра",
+"через {0} дн.":"через {0} дн.",
+"Не вдалося прочитати відповідь. Скопіюй її з чату цілком, від { до }, і спробуй ще раз.":"Не удалось прочитать ответ. Скопируй его из чата целиком, от { до }, и попробуй ещё раз.",
+"У відповіді немає назви пісні або списку слів. Попроси чат зробити ще раз.":"В ответе нет названия песни или списка слов. Попроси чат сделать ещё раз.",
+"У відповіді немає списку слів. Попроси чат зробити ще раз.":"В ответе нет списка слов. Попроси чат сделать ещё раз.",
+"Сьогодні: {0}":"Сегодня: {0}",
+"Ще {0}":"Ещё {0}",
+"повторити: {0}":"повторить: {0}",
+"вчити: {0}":"учить: {0}",
+"нові: {0}":"новые: {0}",
+"На сьогодні все ✓":"На сегодня всё ✓",
+"1. Текст пісні":"1. Текст песни",
+"Встав сюди текст пісні…":"Вставь сюда текст песни…",
+"Скопіювати для чату":"Скопировать для чата",
+"Додати пісню":"Добавить песню",
+"Відкрити {0}":"Открыть {0}",
+"2. Надішли в чат":"2. Отправь в чат",
+"Встав скопійоване в Claude, ChatGPT чи інший чат і надішли.":"Вставь скопированное в Claude, ChatGPT или другой чат и отправь.",
+"3. Поверни відповідь сюди":"3. Верни ответ сюда",
+"Скопіюй у чаті всю відповідь і натисни кнопку або встав її в поле сам.":"Скопируй в чате весь ответ и нажми кнопку или вставь его в поле сам.",
+"Вставити відповідь":"Вставить ответ",
+"Відповідь чату":"Ответ чата",
+"Браузер не дав скопіювати. Відкрий сайт у Chrome або Safari.":"Браузер не дал скопировать. Открой сайт в Chrome или Safari.",
+"Скопійовано разом із текстом пісні ✓":"Скопировано вместе с текстом песни ✓",
+"Скопійовано ✓ Тексту пісні тут нема — допиши його в чаті після запиту.":"Скопировано ✓ Текста песни здесь нет — допиши его в чате после запроса.",
+"Браузер не дав прочитати скопійоване — встав відповідь у поле сам.":"Браузер не дал прочитать скопированное — вставь ответ в поле сам.",
+"Це ще твій запит, а не відповідь. Надішли його в чат, скопіюй відповідь і спробуй ще раз.":"Это ещё твой запрос, а не ответ. Отправь его в чат, скопируй ответ и попробуй ещё раз.",
+"Обери мову і рівень — сайт сам складе запит для чату. Слова доливаються порціями по 100: наступна порція продовжує список, дублікати відсіюються самі.":"Выбери язык и уровень — сайт сам составит запрос для чата. Слова доливаются порциями по 100: следующая порция продолжает список, дубликаты отсеиваются сами.",
+"1. Скопіюй запит":"1. Скопируй запрос",
+"Порцію пройдено!":"Порция пройдена!",
+"Правильна відповідь зараховується раз на день. Слово саме повернеться, коли настане час: завтра, через 3 дні, через тиждень і далі рідше.":"Правильный ответ засчитывается раз в день. Слово само вернётся, когда придёт время: завтра, через 3 дня, через неделю и дальше реже.",
+"тренування":"тренировка",
+"перевірка":"проверка"
 };
 
 function setPrefs(p){
@@ -707,7 +735,7 @@ function langBox(){
     "<div class='row'>"+seg("pickUi", prefs.ui, "uk", "Українська")+seg("pickUi", prefs.ui, "ru", "Русский")+"</div>"+
     "<div class='lab'>"+T("Мова перекладу")+"</div>"+
     "<div class='row'>"+seg("pickTo", prefs.to, "uk", langName("uk"))+seg("pickTo", prefs.to, "ru", langName("ru"))+"</div>"+
-    "<div class='sub' style='margin-top:6px'>"+T("Нею будуть переклади в нових піснях і словах та самі промпти для Claude. Уже додані картки не зміняться.")+"</div>"+
+    "<div class='sub' style='margin-top:6px'>"+T("Нею будуть переклади в нових піснях і словах та самі запити для чату. Уже додані картки не зміняться.")+"</div>"+
     "<div class='lab'>"+T("Мова, яку вчиш")+"</div>"+
     "<div id='learn-box'>"+learnBox()+"</div>"+
     "<div class='sub' style='margin-top:6px'>"+T("На головній, у тестах і статистиці видно лише цю мову. Додане іншими мовами не зникає: перемкни назад, і воно повернеться.")+"</div>";
@@ -740,7 +768,7 @@ function dedupeDecks(s){
         if(!e){ seen.set(k, it); return true; }
         /* якщо про прибрану картку рішення свіжіше — воно переходить до тієї, що лишилась */
         if(later(e, it, 0)===it){
-          if(it.status!==e.status){ e.status = it.status; e.unsureStreak = it.unsureStreak||0; }
+          mark(e, it);
           if(it.m) e.m = it.m;
         }
         return false;
@@ -1298,6 +1326,8 @@ const moved = {}; // блоки, які злилися з іншими: стар
 /* час для нового рішення: завжди пізніший за все, що цей пристрій уже бачив */
 function stamp(){ touch(); return state.updated; }
 const RANK = {new:0, dont:1, unsure:2, know:3};
+/* рішення про слово — це статус разом із розкладом (див. «порції і розклад»): переносимо їх лише вкупі */
+const mark = (to, from) => { to.status = from.status; to.unsureStreak = from.unsureStreak||0; to.step = from.step; to.due = from.due; };
 /* версії до 2.0 позначок не пишуть і гублять state.gone, зате зберігають лічильник daily. Тому кладемо в нього час файла:
    якщо у файлі від 1.9 він не менший за нашу звірену версію, той пристрій бачив усе наше.
    Після оновлення такого пристрою до 2.0 це число лишається в state.saw */
@@ -1320,7 +1350,7 @@ const hasMarks = (a, b) => { const at = new Map(colsOf(a).flatMap(c=>c.items).ma
 function later(a, b, side){
   if(mOf(a)!==mOf(b)) return mOf(a)>mOf(b) ? a : b;
   if(side) return side>0 ? a : b;
-  return (RANK[a.status]-RANK[b.status] || (a.unsureStreak||0)-(b.unsureStreak||0)) < 0 ? b : a;
+  return (RANK[a.status]-RANK[b.status] || (a.unsureStreak||0)-(b.unsureStreak||0) || (a.step||0)-(b.step||0) || (a.due||0)-(b.due||0)) < 0 ? b : a;
 }
 /* одна картка з двох: рішення — пізніше, а порожні поля доповнюються з іншої */
 function mergeCard(a, b, side){
@@ -1364,10 +1394,10 @@ function alignCopies(s, both){
     if(!done.length) continue;
     const w = done.reduce((a,b)=>later(a, b, 0));
     for(const i of g){
-      if(i.status===w.status) continue;
+      if(i.status===w.status){ if(mOf(w)>mOf(i)){ mark(i, w); i.m = w.m; } continue; }
       /* «новій» зараховуємо лише «знаю» і лише слова, як при імпорті. Якщо вона нова на обох пристроях — її скинули, не чіпаємо */
       const skip = i.status==="new" ? both.has(i.id) || w.status!=="know" || i.kind!=="word" || mOf(i)>mOf(w) : later(i, w, 0)!==w;
-      if(!skip){ i.status = w.status; i.unsureStreak = 0; if(w.m) i.m = w.m; }
+      if(!skip){ mark(i, w); if(w.m) i.m = w.m; }
     }
   }
 }
@@ -1446,7 +1476,7 @@ function mergeAll(L, R){
       const x = i.status==="new" && his.get(pair(c, i));
       if(!x) continue;
       const z = last.get(word(c, i)), w = later(z, x, 0); // могли відповісти пізніше на це слово в іншій пісні
-      i.status = w.status; i.unsureStreak = w.unsureStreak||0; i.m = Math.max(mOf(i)+1, mOf(w));
+      mark(i, w); i.m = Math.max(mOf(i)+1, mOf(w));
     }
   }
   /* слова повертаються з обох боків — отже, і номер порції більший */
@@ -1607,6 +1637,7 @@ function schedulePush(){
 /* негайний пуш — після імпорту порції і в кінці тренування, щоб нічого не губилось */
 function syncPushNow(){
   if(!syncLinked()) return;
+  if(syncBusy) return schedulePush(); // попередній запис ще триває — цей не має загубитися
   clearTimeout(pushT);
   pushRemote(true);
 }
@@ -1638,21 +1669,78 @@ function counts(song){
 /* ключ у словнику вивчених: англійські слова — як є, для інших мов — з кодом мови */
 const knownKey = (id, it) => (id==="en" ? "" : id+"|")+wordKey(id, it.text);
 const isKnown = (id, it) => state.known[knownKey(id, it)]===true; // саме true: слово може бути й «constructor»
-/* повна синхронізація: те саме слово/фраза має один статус скрізь —
-   у всіх піснях і в усіх блоках словника цієї мови */
-function setStatusAll(it, status){
+/* повна синхронізація: те саме слово/фраза має один статус і один розклад скрізь —
+   у всіх піснях і в усіх блоках словника цієї мови. plan — {unsureStreak, step, due}; чого не вказано, те скидається */
+function setStatusAll(it, status, plan){
   const id = (session && session.lang) || learnId(), key = cardKey(id, it), m = stamp();
+  const now = Object.assign({status, unsureStreak:0, step:undefined, due:undefined}, plan, {m});
   for(const col of allCols()){
     if(colLang(col)!==id) continue; // німецьке Kind і англійське kind — різні слова
-    for(const x of col.items) if(cardKey(id, x)===key){ x.status = status; x.unsureStreak = 0; x.m = m; }
+    for(const x of col.items) if(cardKey(id, x)===key) Object.assign(x, now);
   }
   if(it.kind==="word"){
     if(status==="know") state.known[knownKey(id, it)] = true;
     else delete state.known[knownKey(id, it)];
   }
 }
-function markKnown(it){ setStatusAll(it, "know"); }
-function demoteItem(it){ setStatusAll(it, it.status==="know" ? "unsure" : "dont"); }
+
+/* ---------- порції і розклад ----------
+   Правильна відповідь зараховується раз на день і відкладає слово: «не знаю» — на завтра, далі на 3 дні, потім «знаю»
+   і перевірки через 7, 16, 35, 90, 180 днів. Неправильна повертає на крок назад, і слово чекає вже сьогодні.
+   due — номер дня наступного повторення, step — скільки перевірок «знаю» вже пройдено.
+   «знаю» без due — вивчене до 2.4: такі потроху домішуємо в порції */
+const PORTION = 20, GAPS = [7, 16, 35, 90, 180];
+const dayNo = () => { const d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())/864e5; };
+/* скільки днів ще чекати; 0 — можна зараховувати. Якщо більше, ніж буває на цьому кроці, то due лишився від давнішого
+   статусу (його змінила вкладка з 2.3) або збився годинник — тоді не чекаємо */
+function waitOf(it){
+  const w = (it.due||0)-dayNo();
+  const max = it.status==="know" ? GAPS[Math.min(it.step||0, GAPS.length-1)] : it.status==="unsure" ? (it.unsureStreak ? 3 : 1) : -1;
+  return w>0 && w<=max+1 ? w : 0; // +1 — переїхали в інший часовий пояс
+}
+function markKnown(it, step){ setStatusAll(it, "know", {step: step||undefined, due: dayNo()+GAPS[step||0]}); }
+function demoteItem(it){ setStatusAll(it, it.status==="know" ? "unsure" : "dont", {due: dayNo()}); }
+function passItem(it){
+  if(waitOf(it)) return; // сьогодні вже зараховано — це просто тренування
+  if(it.status==="know") markKnown(it, Math.min((it.step||0)+1, GAPS.length-1));
+  else if(it.status!=="unsure") setStatusAll(it, "unsure", {due: dayNo()+1});
+  else if(!it.unsureStreak) setStatusAll(it, "unsure", {unsureStreak:1, due: dayNo()+3});
+  else markKnown(it);
+}
+/* те саме слово буває в кількох піснях — у порції воно одне, з останнім рішенням */
+function uniq(items, id){
+  const by = new Map();
+  for(const i of items){ const k = cardKey(id, i), e = by.get(k); by.set(k, e ? later(e, i, 0) : i); }
+  return [...by.values()];
+}
+/* порція на сьогодні в межах свого блока. Спершу слова, яким настав час (wip — ще вчимо, rev — перевірка «знаю»): інакше
+   розпочаті губилися б серед сотень інших. Для решти є гарантовані місця: fresh — неторкані, а за ними нові, old — вивчені до 2.4.
+   next, soon — через скільки днів найближче повторення і скільки там карток; done — скільки слів блока вже зараховано сьогодні */
+function dailyPool(scope){
+  const g = {wip:[], rev:[], fresh:[], old:[]}, share = {wip:8, rev:5, fresh:3, old:4}, got = {};
+  const midnight = new Date().setHours(0,0,0,0);
+  let next = 0, soon = 0, left = PORTION, done = 0;
+  for(const i of shuffle(uniq(scopeCols(scope).flatMap(s=>s.items), learnId()))){
+    if(i.status!=="new" && mOf(i)>=midnight) done++;
+    const w = waitOf(i);
+    if(!w) g[i.status==="new" ? "fresh" : i.status==="know" ? (i.due ? "rev" : "old") : i.due ? "wip" : "fresh"].push(i);
+    else if(!next || w<next){ next = w; soon = 1; }
+    else if(w===next) soon++;
+  }
+  for(const k of ["wip", "rev"]) g[k].sort((a,b)=>a.due-b.due); // що давніше чекає, те й перше
+  g.fresh.sort((a,b)=>(a.status==="new")-(b.status==="new"));
+  for(const k in g){ got[k] = g[k].splice(0, share[k]); left -= got[k].length; }
+  for(const k in g){ const more = g[k].splice(0, left); got[k].push(...more); left -= more.length; }
+  const cards = [...got.wip, ...got.rev, ...got.old, ...got.fresh], fresh = cards.filter(i=>i.status==="new");
+  const rev = got.rev.length+got.old.length;
+  return {cards: shuffle(cards.filter(i=>i.status!=="new")).concat(fresh), next, soon, done, rev, learn: cards.length-rev-fresh.length, fresh: fresh.length};
+}
+function cardsN(n){
+  const a = n%10, b = n%100;
+  return T(a===1 && b!==11 ? "{0} картка" : a>1 && a<5 && (b<12 || b>14) ? "{0} картки" : "{0} карток", n);
+}
+const some = n => n>PORTION ? T("{0} з {1}", PORTION, n).replace(/ /g, "\u00a0") : n; // скільки карток дасть кнопка
+const nextText = p => p.next ? T("Найближче повторення: {0}, {1}.", p.next===1 ? T("завтра") : T("через {0} дн.", p.next), cardsN(p.soon)) : "";
 function knownOf(s){
   const known = {};
   for(const c of colsOf(s)){
@@ -1785,11 +1873,22 @@ ${head}"title":"Название","artist":"Исполнитель","words":[{"w
 }
 
 /* ---------- import: пісні ---------- */
-const JSON_ERR = "Не вдалося прочитати JSON. Перевір, що скопійовано весь блок від { до }.";
+const JSON_ERR = "Не вдалося прочитати відповідь. Скопіюй її з чату цілком, від { до }, і спробуй ще раз.";
+/* чат часто додає до даних кілька слів або ``` — беремо від першої {" до останньої } */
+function readJson(t){
+  const d = JSON.parse(t.slice(t.search(/\{\s*"/), t.lastIndexOf("}")+1));
+  for(const k of ["words", "phrases"]) d[k] = Array.isArray(d[k]) ? d[k].filter(Boolean) : undefined;
+  return d;
+}
+/* нова копія вже вивченого слова отримує і його розклад */
+function knownCards(id){
+  return new Map(uniq(allCols().filter(c=>colLang(c)===id).flatMap(c=>c.items.filter(i=>i.kind==="word" && i.status==="know")), id).map(i=>[cardKey(id, i), i]));
+}
+function takeKnown(it, card){ it.status = "know"; if(card){ mark(it, card); if(card.m) it.m = card.m; } }
 /* JSON для іншої мови, ніж зараз обрано? (дві назви, яких не знаємо, не звіряємо: це може бути та сама мова) */
 function langMismatch(data, lang){
   if(!data.lang || (!langInfo(data.lang) && !langInfo(lang)) || langId(data.lang)===langId(lang)) return "";
-  return T("Ці слова — мовою «{0}», а зараз обрано «{1}». Обери вище потрібну мову й натисни «Імпортувати» ще раз.", langName(data.lang), langName(lang));
+  return T("Ці слова — мовою «{0}», а зараз обрано «{1}». Обери вище потрібну мову й натисни кнопку внизу ще раз.", langName(data.lang), langName(lang));
 }
 /* мова перекладу, позначена на картці: беремо з JSON (промпт могли скопіювати ще до зміни налаштувань).
    Промпти до 2.0 її не вказували — тоді впізнаємо за літерами, яких нема в іншій мові */
@@ -1805,19 +1904,19 @@ function tlMark(data){
 
 function importSong(jsonText){
   let data;
-  try{ data = JSON.parse(jsonText.trim()); }
+  try{ data = readJson(jsonText); }
   catch(e){ return {err:T(JSON_ERR)}; }
   if(!data.title || (!Array.isArray(data.words) && !Array.isArray(data.phrases)))
-    return {err:T("У JSON немає title або списків words/phrases.")};
+    return {err:T("У відповіді немає назви пісні або списку слів. Попроси чат зробити ще раз.")};
   const mis = langMismatch(data, prefs.from);
   if(mis) return {err:mis};
-  const items = [], id = learnId(), tl = tlMark(data);
+  const items = [], id = learnId(), tl = tlMark(data), known = knownCards(id);
   let autoKnown = 0;
   for(const w of (data.words||[])){
     if(!w.w || !w.t) continue;
     const it = Object.assign({id:uid(), kind:"word", text:w.w, t:w.t, c:w.c||"", tr:w.tr||"", status:"new"}, tl);
     if(w.a) it.a = String(w.a);
-    if(isKnown(id, it)){ it.status="know"; autoKnown++; }
+    if(isKnown(id, it)){ takeKnown(it, known.get(cardKey(id, it))); autoKnown++; }
     items.push(it);
   }
   for(const p of (data.phrases||[])){
@@ -1899,13 +1998,14 @@ ${sample}`;
 
 function importDeck(lang, level, jsonText){
   let data;
-  try{ data = JSON.parse(jsonText.trim()); }
+  try{ data = readJson(jsonText); }
   catch(e){ return {err:T(JSON_ERR)}; }
   if(!Array.isArray(data.words) && !Array.isArray(data.phrases))
-    return {err:T("У JSON немає списків words/phrases.")};
+    return {err:T("У відповіді немає списку слів. Попроси чат зробити ще раз.")};
   const mis = langMismatch(data, lang);
   if(mis) return {err:mis};
-  const id = langId(lang), tl = tlMark(data);
+  if(LEVELS.includes(data.level)) level = data.level; // сторінка могла перезавантажитись, і вибір рівня скинувся
+  const id = langId(lang), tl = tlMark(data), known = knownCards(id);
   let deck = findDeck(lang, level);
   const fresh = !deck;
   if(fresh) deck = {id:uid(), deck:true, lang:langStore(lang), level, items:[], parts:0, added:Date.now()};
@@ -1944,7 +2044,7 @@ function importDeck(lang, level, jsonText){
     if(ox){ dupOther++; if(enrich(ox, w)) upd++; continue; }
     const it = Object.assign({id:uid(), kind:"word", text:w.w, t:w.t, c:w.c||"", tr:w.tr||"", status:"new", lc, pos:sanePos(w.pos)}, tl);
     if(w.a) it.a = String(w.a);
-    if(isKnown(id, it)){ it.status="know"; autoKnown++; }
+    if(isKnown(id, it)){ takeKnown(it, known.get(cardKey(id, it))); autoKnown++; }
     deck.items.push(it); have.set(k, it); added++;
   }
   for(const p of (data.phrases||[])){
@@ -1960,7 +2060,7 @@ function importDeck(lang, level, jsonText){
     return {err: dupOther ? T("Усі слова цієї порції вже є в інших блоках мови «{0}» — новий блок не створено.", langName(lang)) : T("Список слів порожній.")};
   if(!added && !upd)
     return {err: T("Нових слів нема: {0} вже в цьому блоці", dup)+(dupOther ? T(", ще {0} — в інших блоках цієї мови", dupOther) : "")+
-      T(". Скопіюй промпт ще раз — він попросить наступну порцію (№{0}).", (deck.parts||0)+1)};
+      T(". Скопіюй запит ще раз — він попросить наступну порцію (№{0}).", (deck.parts||0)+1)};
   if(fresh) state.decks.push(deck);
   if(added){ deck.parts = (deck.parts||0)+1; deck.m = stamp(); }
   save();
@@ -2146,7 +2246,13 @@ function loginHint(){
     "<button class='btn small ghost' aria-label='"+T("Прибрати підказку")+"' onclick='neverLogin()'>✕</button></div>";
 }
 
+/* порція залежить від дня, а сайт на телефоні днями лишається відкритим: настав новий — перемальовуємо головну */
+let homeDay = 0;
+function newDay(){ if(!document.hidden && view.screen==="library" && homeDay!==dayNo()) render(); }
+document.addEventListener("visibilitychange", newDay);
+setInterval(newDay, 60*1000);
 function rLibrary(){
+  homeDay = dayNo();
   if(!view.home) view.home = "songs";
   let html = "<div class='topbar'><h1>"+T("Пісенний тренажер")+"</h1>"+
     "<div class='topbtns'><button class='btn small ghost' aria-label='"+T("Статистика")+"' onclick=\"go('stats')\">📊<span class='lbl'>"+T("Статистика")+"</span></button>"+
@@ -2169,17 +2275,20 @@ function rLibrary(){
     "<div class='tab "+(view.home==="dict"?"active":"")+"' onclick=\"go('library',{home:'dict'})\">"+T("📚 Словник")+"</div></div>";
   /* кнопки «вчити/тест» діють лише в межах свого блока: пісні окремо, словник окремо */
   const scope = scopeCols(view.home);
-  const scLearn = scope.reduce((n,s)=>n+counts(s).dont+counts(s).unsure,0);
-  const scPool = scope.reduce((n,s)=>n+s.items.filter(i=>i.status!=="new").length,0);
-  if(view.home==="songs") html += "<button class='btn primary block' onclick=\"go('import')\">"+T("+ Додати пісню")+"</button>";
-  else html += "<button class='btn primary block' onclick=\"go('dictimport')\">"+T("+ Додати слова")+"</button>";
-  if(scLearn>0 || scPool>0){
-    const nm = view.home==="dict" ? [T("Вчити весь словник"),T("Тест по словнику")] : [T("Вчити всі пісні"),T("Тест по піснях")];
-    html += "<div class='row' style='margin-top:10px'>";
-    if(scLearn>0) html += "<button class='btn yellow' onclick=\"startGlobalStudy('"+view.home+"')\">"+nm[0]+" ("+scLearn+")</button>";
-    if(scPool>0) html += "<button class='btn' onclick=\"startGlobalTest('"+view.home+"')\">"+nm[1]+" ("+scPool+")</button>";
+  const scLearn = learnPool(view.home).length, scPool = testPool(view.home).length;
+  if(scope.some(s=>s.items.length)){
+    const p = dailyPool(view.home);
+    html += p.cards.length
+      ? "<button class='btn primary block daily' onclick=\"startDaily('"+view.home+"')\">"+T(p.done<PORTION ? "Сьогодні: {0}" : "Ще {0}", cardsN(p.cards.length))+
+        "<span>"+[p.rev && T("повторити: {0}", p.rev), p.learn && T("вчити: {0}", p.learn), p.fresh && T("нові: {0}", p.fresh)].filter(Boolean).join(" · ")+"</span></button>"
+      : "<div class='card center' style='margin-bottom:0'><b>"+T("На сьогодні все ✓")+"</b><div class='sub'>"+nextText(p)+"</div></div>";
+    html += "<div class='row' style='margin:10px 0'>";
+    if(scLearn>0) html += "<button class='btn small' onclick=\"startGlobalStudy('"+view.home+"')\">"+T("Вчити")+" ("+some(scLearn)+")</button>";
+    if(scPool>0) html += "<button class='btn small' onclick=\"startGlobalTest('"+view.home+"')\">"+T("Тест")+" ("+some(scPool)+")</button>";
     html += "</div>";
   }
+  const add = "<button class='btn "+(scope.length ? "" : "primary ")+"block' onclick=\"go('";
+  html += view.home==="songs" ? add+"import')\">"+T("+ Додати пісню")+"</button>" : add+"dictimport')\">"+T("+ Додати слова")+"</button>";
   if(view.home==="songs"){
     if(!scope.length){
       html += "<div class='card center' style='margin-top:14px'>"+otherLangsNote()+
@@ -2195,7 +2304,7 @@ function rLibrary(){
   } else {
     if(!scope.length){
       html += "<div class='card center' style='margin-top:14px'>"+otherLangsNote()+
-        "<p class='sub'>"+T("Тут будуть великі блоки слів за рівнями мови (A1–C2). Натисни «+ Додати слова», обери мову й рівень — промпт для Claude збереться автоматично, а слова можна доливати порціями по 100.")+"</p></div>";
+        "<p class='sub'>"+T("Тут будуть великі блоки слів за рівнями мови (A1–C2). Натисни «+ Додати слова», обери мову й рівень — сайт сам складе запит для чату, а слова можна доливати порціями по 100.")+"</p></div>";
     }
     if(scope.length){
       html += "<h2>"+esc(langName(prefs.from))+"</h2>";
@@ -2208,7 +2317,7 @@ function rLibrary(){
     }
     html += readyBox();
   }
-  html += "</div><div class='footer-note'>"+T("Пісні і словник — окремі блоки, але слово, вивчене в одному, зараховується і в іншому.")+" · v2.3</div>";
+  html += "</div><div class='footer-note'>"+T("Пісні і словник — окремі блоки, але слово, вивчене в одному, зараховується і в іншому.")+" · v2.4</div>";
   app.innerHTML = html;
 }
 function colCard(s, title, sub){
@@ -2273,28 +2382,70 @@ function rImport(){
     "<button class='btn small ghost' onclick=\"go('library',{home:'songs'})\">"+T("← Назад")+"</button></div>"+
     "<h2 style='margin-top:0'>"+T("Мова пісні")+"</h2><div id='learn-box'>"+learnBox()+"</div>"+
     toNote()+
-    "<p class='sub'>"+T("1. Скопіюй промпт і встав його в чат із Claude разом із текстом пісні.")+"<br>"+
-    T("2. Отриманий JSON встав сюди і натисни «Імпортувати».")+"</p>"+
-    "<button class='btn block' onclick='copyPrompt(this)'>"+T("Скопіювати промпт для чату")+"</button>"+
-    "<h2>"+T("JSON від Claude")+"</h2>"+
-    "<textarea id='jsonin' placeholder='{\"title\":\"...\",\"words\":[...]}'></textarea>"+
-    "<div id='imp-err' class='notice'></div>"+
-    "<button class='btn primary block' onclick='doImport()'>"+T("Імпортувати")+"</button>";
+    "<h2>"+T("1. Текст пісні")+"</h2>"+
+    "<textarea id='lyrics' oninput='view.lyrics=this.value' placeholder='"+T("Встав сюди текст пісні…")+"'>"+esc(view.lyrics)+"</textarea>"+
+    "<button class='btn primary block' onclick='copyPrompt(this)'>"+T("Скопіювати для чату")+"</button>"+
+    "<p id='copy-msg' class='sub' role='status' style='margin:8px 0 0'></p>"+
+    chatSteps("jsonin", "imp-err", "doImport", T("Додати пісню"));
+}
+/* спільні кроки 2 і 3: відкрити чат і повернутися з відповіддю */
+function chatSteps(field, err, fn, label){
+  const link = (url, name) => "<a class='btn' target='_blank' rel='noopener' href='"+url+"'>"+T("Відкрити {0}", name)+"</a>";
+  return "<h2>"+T("2. Надішли в чат")+"</h2>"+
+    "<p class='sub'>"+T("Встав скопійоване в Claude, ChatGPT чи інший чат і надішли.")+"</p>"+
+    "<div class='row'>"+link("https://claude.ai/new", "Claude")+link("https://chatgpt.com/", "ChatGPT")+"</div>"+
+    "<h2>"+T("3. Поверни відповідь сюди")+"</h2>"+
+    "<p class='sub'>"+T("Скопіюй у чаті всю відповідь і натисни кнопку або встав її в поле сам.")+"</p>"+
+    "<button class='btn block' onclick=\"pasteAnswer('"+field+"','"+err+"',"+fn+")\">"+T("Вставити відповідь")+"</button>"+
+    "<textarea id='"+field+"' class='answer' aria-label='"+T("Відповідь чату")+"'></textarea>"+
+    "<div id='"+err+"' class='notice' role='alert'></div>"+
+    "<button class='btn primary block' onclick='"+fn+"()'>"+label+"</button>";
 }
 const toNote = () => "<p class='sub' style='margin:8px 0 14px'>"+T("Переклад: {0}. Змінити можна в ⚙️ Налаштуваннях.", langName(prefs.to).toLowerCase())+"</p>";
-function copyPrompt(btn){
-  navigator.clipboard.writeText(songPrompt()).then(()=>{
-    btn.textContent = T("Скопійовано ✓");
-    setTimeout(()=>btn.textContent=T("Скопіювати промпт для чату"), 1500);
-  });
+async function copyText(text){
+  try{ await navigator.clipboard.writeText(text); return true; }catch(e){}
+  const ta = document.createElement("textarea"); // вбудовані браузери не завжди дають буфер
+  ta.value = text; ta.style.cssText = "position:fixed;top:0;opacity:0";
+  document.body.appendChild(ta); ta.select();
+  let ok = false;
+  try{ ok = document.execCommand("copy"); }catch(e){}
+  ta.remove();
+  return ok;
+}
+async function copyPrompt(btn){
+  const text = document.getElementById("lyrics").value.trim(), ok = await copyText(songPrompt()+text);
+  const msg = document.getElementById("copy-msg");
+  if(msg) msg.textContent = T(!ok ? "Браузер не дав скопіювати. Відкрий сайт у Chrome або Safari." :
+    text ? "Скопійовано разом із текстом пісні ✓" : "Скопійовано ✓ Тексту пісні тут нема — допиши його в чаті після запиту.");
+}
+async function pasteAnswer(field, err, done){
+  let text = "";
+  try{ text = await navigator.clipboard.readText(); }catch(e){}
+  const el = document.getElementById(field);
+  if(!el) return;
+  if(!text.trim()){
+    document.getElementById(err).textContent = T("Браузер не дав прочитати скопійоване — встав відповідь у поле сам.");
+    return el.focus();
+  }
+  el.value = text;
+  done();
+}
+/* відповідь чату з поля; null — вставлено не відповідь, а наш же запит */
+function answerText(field, err){
+  const text = document.getElementById(field).value, head = t => t.trim().slice(0, 22);
+  if(!text.trim() || ![songPrompt(), dictPromptText("en", "A1", 1)].some(q=>head(q)===head(text))) return text;
+  document.getElementById(err).textContent = T("Це ще твій запит, а не відповідь. Надішли його в чат, скопіюй відповідь і спробуй ще раз.");
+  return null;
 }
 function doImport(){
-  const r = importSong(document.getElementById("jsonin").value);
+  const text = answerText("jsonin", "imp-err");
+  if(text===null) return;
+  const r = importSong(text);
   if(r.err){ document.getElementById("imp-err").textContent = r.err; return; }
   syncPushNow();
   let msg = "";
   if(r.autoKnown) msg = T("{0} слів уже у твоєму словнику — позначені як «знаю» автоматично.", r.autoKnown);
-  go("song",{songId:r.song.id, tab:"word", flash:msg});
+  go("song",{songId:r.song.id, tab:"word", flash:msg, lyrics:""});
 }
 
 /* ---------- екран додавання слів у словник ---------- */
@@ -2304,18 +2455,17 @@ function rDictImport(){
   let html =
     "<div class='topbar'><h1>"+T("Додати слова")+"</h1>"+
     "<button class='btn small ghost' onclick=\"go('library',{home:'dict'})\">"+T("← Назад")+"</button></div>"+
-    "<p class='sub'>"+T("Обери мову і рівень — промпт для Claude збереться автоматично. Слова доливаються порціями по 100: наступна порція продовжує список, дублікати відсіюються самі.")+"</p>"+
+    "<p class='sub'>"+T("Обери мову і рівень — сайт сам складе запит для чату. Слова доливаються порціями по 100: наступна порція продовжує список, дублікати відсіюються самі.")+"</p>"+
     "<h2>"+T("Мова")+"</h2><div id='learn-box'>"+learnBox()+"</div>"+
     toNote()+
-    "<h2>"+T("Рівень")+"</h2><div class='row' id='lvlrow'>"+
+    "<h2>"+T("Рівень")+"</h2><div class='row' id='lvlrow' style='gap:6px'>"+
     LEVELS.map(l=>"<button class='btn small lvl "+(l===curLevel?"primary":"")+"' onclick=\"pickLevel('"+l+"')\">"+l+"</button>").join("")+
     "</div>"+
     "<div id='dict-hint' class='sub' style='margin-top:10px'></div>"+
-    "<button class='btn block' style='margin-top:10px' onclick='copyDictPrompt(this)'>"+T("Скопіювати промпт для чату")+"</button>"+
-    "<h2>"+T("JSON від Claude")+"</h2>"+
-    "<textarea id='dict-json' placeholder='{\"lang\":\"...\",\"level\":\"A1\",\"words\":[...]}'></textarea>"+
-    "<div id='dict-err' class='notice'></div>"+
-    "<button class='btn primary block' onclick='doDictImport()'>"+T("Імпортувати")+"</button>";
+    "<h2>"+T("1. Скопіюй запит")+"</h2>"+
+    "<button class='btn primary block' onclick='copyDictPrompt(this)'>"+T("Скопіювати для чату")+"</button>"+
+    "<p id='copy-msg' class='sub' role='status' style='margin:8px 0 0'></p>"+
+    chatSteps("dict-json", "dict-err", "doDictImport", T("Додати слова"));
   app.innerHTML = html;
   view.dictLevel = curLevel;
   updateDictHint();
@@ -2337,18 +2487,18 @@ function updateDictHint(){
     ? T("у блоці вже {0} карток, це буде порція №{1}", d.items.length, (d.parts||0)+1)
     : T("буде створено новий блок, порція №1"));
 }
-function copyDictPrompt(btn){
+async function copyDictPrompt(btn){
   const {lang, level} = dictSel();
   const d = findDeck(lang, level);
   const part = d ? (d.parts||0)+1 : 1;
-  navigator.clipboard.writeText(dictPromptText(lang, level, part)).then(()=>{
-    btn.textContent = T("Скопійовано ✓ (порція №{0})", part);
-    setTimeout(()=>btn.textContent=T("Скопіювати промпт для чату"), 2000);
-  });
+  const ok = await copyText(dictPromptText(lang, level, part)), msg = document.getElementById("copy-msg");
+  if(msg) msg.textContent = ok ? T("Скопійовано ✓ (порція №{0})", part) : T("Браузер не дав скопіювати. Відкрий сайт у Chrome або Safari.");
 }
 function doDictImport(){
   const {lang, level} = dictSel();
-  const r = importDeck(lang, level, document.getElementById("dict-json").value);
+  const text = answerText("dict-json", "dict-err");
+  if(text===null) return;
+  const r = importDeck(lang, level, text);
   if(r.err){ document.getElementById("dict-err").textContent = r.err; return; }
   syncPushNow();
   go("song",{songId:r.deck.id, tab:"word", flash:importNote(r), home:"dict"});
@@ -2388,9 +2538,9 @@ function grpCard(g){
   let html = "<div class='card'>"+
     "<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px'>"+
     "<b>"+g.label+" ("+g.items.length+")</b><div style='display:flex;gap:6px;flex-wrap:wrap'>"+
-    (neu?"<button class='btn small primary' onclick=\"startStudy('sort','"+g.key+"')\">"+T("Сортувати")+" "+neu+"</button>":"")+
-    (learn?"<button class='btn small yellow' onclick=\"startStudy('learn','"+g.key+"')\">"+T("Вчити")+" "+learn+"</button>":"")+
-    (tested?"<button class='btn small' onclick=\"startTest('"+g.key+"')\">"+T("Тест")+" "+tested+"</button>":"")+
+    (neu?"<button class='btn small primary' onclick=\"startStudy('sort','"+g.key+"')\">"+T("Сортувати")+" "+some(neu)+"</button>":"")+
+    (learn?"<button class='btn small yellow' onclick=\"startStudy('learn','"+g.key+"')\">"+T("Вчити")+" "+some(learn)+"</button>":"")+
+    (tested?"<button class='btn small' onclick=\"startTest('"+g.key+"')\">"+T("Тест")+" "+some(tested)+"</button>":"")+
     ((!neu && !learn && g.items.length)?"<span class='chip g'>"+T("вивчено ✓")+"</span>":"")+
     "</div></div>";
   for(const it of sortByStatus(g.items)) html += itemRow(it);
@@ -2408,9 +2558,9 @@ function rSong(){
     (isDeck?"<div class='sub'>"+esc(langName(s.lang))+"</div>":(s.artist?"<div class='sub'>"+esc(s.artist)+"</div>":""))+"</div>"+
     "<button class='btn small ghost' onclick=\"go('library',{home:'"+home+"'})\">"+T("← Назад")+"</button></div>";
   if(view.flash){ html += "<div class='notice'>"+esc(view.flash)+"</div>"; view.flash=""; }
-  html += "<div class='row'>";
-  if(c.neu>0) html += "<button class='btn primary' onclick=\"startStudy('sort')\">"+T("Сортувати нові")+" ("+c.neu+")</button>";
-  if(c.dont+c.unsure>0) html += "<button class='btn yellow' onclick=\"startStudy('learn')\">"+(isDeck?T("Вчити все"):T("Вчити"))+" ("+(c.dont+c.unsure)+")</button>";
+  html += "<div class='row' style='flex-wrap:wrap'>";
+  if(c.neu>0) html += "<button class='btn primary' onclick=\"startStudy('sort')\">"+T("Сортувати нові")+" ("+some(c.neu)+")</button>";
+  if(c.dont+c.unsure>0) html += "<button class='btn yellow' onclick=\"startStudy('learn')\">"+(isDeck?T("Вчити все"):T("Вчити"))+" ("+some(c.dont+c.unsure)+")</button>";
   if(c.know===c.total && c.total>0) html += "<button class='btn green' onclick='startTest()'>"+T("Фінальний тест")+"</button>";
   else if(c.know>0) html += "<button class='btn' onclick='startTest()'>"+T("Тест")+"</button>";
   html += "</div>";
@@ -2484,55 +2634,92 @@ function resetSong(btn){
   armConfirm(btn, ()=>{
     const s = songById(view.songId);
     const m = stamp();
-    for(const it of s.items){ it.status = "new"; it.unsureStreak = 0; it.m = m; }
+    for(const it of s.items){ mark(it, {status:"new"}); it.m = m; }
     rebuildKnown(); save(); go("song");
   });
 }
 
 /* ---------- sort & learn (спільний екран картки) ---------- */
-function startStudy(mode, pos){
-  const s = songById(view.songId);
-  /* pos: undefined = весь блок; "noun"/"verb"/"adj"/"adv"/"other" = група слів; "phrase" = фрази */
-  const fit = i => !pos ? true : (pos==="phrase" ? i.kind==="phrase" : (i.kind==="word" && (i.pos||"other")===pos));
-  let queue;
-  if(mode==="sort") queue = s.items.filter(i=>i.status==="new" && fit(i));
-  else queue = shuffle(s.items.filter(i=>(i.status==="dont"||i.status==="unsure") && fit(i)));
-  if(!queue.length) return;
-  session = {mode, queue, done:0, total:queue.length, flipped:false, global:false, lang:colLang(s)};
+/* одна порція: перші PORTION карток, решта чекає на кнопку «Ще» */
+let after = null; // щойно закінчена порція
+function runStudy(mode, pool, opt){
+  if(!pool.length) return false;
+  session = Object.assign({mode, queue:pool.slice(0, PORTION), rest:pool.slice(PORTION), flipped:false}, opt);
   go("study");
+  return true;
+}
+function runTest(pool, opt){
+  if(!pool.length) return false;
+  session = Object.assign({qs:makeQs(pool.slice(0, PORTION), opt), rest:pool.slice(PORTION), idx:0, score:0, answered:null}, opt);
+  go("test");
+  return true;
+}
+function nextPortion(){
+  const s = after;
+  after = null;
+  if(!s) return go("library");
+  if(s.mode==="daily") return startDaily(s.scope) || go("library");
+  const now = new Map(allCols().flatMap(c=>c.items).map(i=>[i.id, i])), opt = {global:s.global, scope:s.scope, lang:s.lang}; // дані могли оновитися
+  const pool = s.rest.map(i=>now.get(i.id)).filter(i=>i && (s.qs ? i.status!=="new" : s.mode==="sort" ? i.status==="new" : isLearn(i)));
+  (s.qs ? runTest(pool, opt) : runStudy(s.mode, pool, opt)) || go(s.global ? "library" : "song");
+}
+const isLearn = i => i.status==="dont" || i.status==="unsure";
+/* спершу ті, що сьогодні зарахуються, потім — просто тренування */
+const dueFirst = items => shuffle(items).sort((a,b)=>(waitOf(a)>0)-(waitOf(b)>0));
+const learnPool = scope => uniq(scopeCols(scope).flatMap(s=>s.items.filter(isLearn)), learnId());
+const testPool = scope => uniq(scopeCols(scope).flatMap(s=>s.items.filter(i=>i.status!=="new")), learnId());
+/* pos: undefined = весь блок; "noun"/"verb"/"adj"/"adv"/"other" = група слів; "phrase" = фрази */
+const inGroup = pos => i => !pos ? true : pos==="phrase" ? i.kind==="phrase" : (i.kind==="word" && (i.pos||"other")===pos);
+const ofSong = s => ({global:false, scope:s.deck ? "dict" : "songs", lang:colLang(s)});
+function startStudy(mode, pos){
+  const s = songById(view.songId), items = s.items.filter(inGroup(pos));
+  runStudy(mode, mode==="sort" ? items.filter(i=>i.status==="new") : dueFirst(items.filter(isLearn)), ofSong(s));
 }
 function startGlobalStudy(scope){
-  const queue = shuffle(
-    scopeCols(scope).flatMap(s=>s.items.filter(i=>i.status==="dont"||i.status==="unsure"))
-  );
-  if(!queue.length) return;
-  session = {mode:"learn", queue, done:0, total:queue.length, flipped:false, global:true, scope, lang:learnId()};
-  view.songId = null;
-  go("study");
+  if(runStudy("learn", dueFirst(learnPool(scope)), {global:true, scope, lang:learnId()})) view.songId = null;
 }
-/* варіанти відповідей — зі свого блока (пісні з пісень, словник зі словника) і тією ж мовою перекладу,
-   щоб правильна не видавала себе; якщо там замало — беремо ширше */
-function makeQs(pool, cols){
-  const by = {};
-  const texts = tl => {
-    if(by[tl]) return by[tl];
-    const pick = (cs, any) => [...new Set(cs.flatMap(x=>x.items.filter(i=>any || tlOf(i)===tl).map(i=>i.t)))];
-    let r = pick(cols);
-    if(r.length<8) r = pick(curCols(allCols()));
-    if(r.length<4) r = pick(allCols());
-    if(r.length<2) r = pick(allCols(), true);
-    return by[tl] = r;
-  };
-  return shuffle(pool).map(it=>{
-    const wrong = shuffle(texts(tlOf(it)).filter(t=>t!==it.t)).slice(0,3);
+function startDaily(scope){
+  return runStudy("daily", dailyPool(scope).cards, {global:true, scope, lang:learnId()});
+}
+/* Неправильні варіанти мають бути схожі на правильний, інакше відповідь видно без знань: дієслово серед іменників,
+   фраза серед слів. У піснях частина мови не записана — вгадуємо за закінченням перекладу */
+const meanings = t => norm(t).split(/[;,()]/).map(v=>v.trim()).filter(Boolean);
+function lookOf(it){
+  if(it.kind==="phrase") return "phrase";
+  if(it.a) return "noun";
+  if(it.pos && it.pos!=="other") return it.pos;
+  const w = (meanings(it.t)[0]||"").split(/\s+/), ru = tlOf(it)==="ru";
+  if(w.some(x=>(ru ? /[аяеиоуы]ть(ся)?$|ти(сь)?$|чь(ся)?$/ : /ти(ся|сь)?$/).test(x))) return "verb";
+  return (ru ? /([ыи]й|ой)(ся)?$/ : /[иі]й(ся)?$/).test(w[w.length-1]) ? "adj" : "noun";
+}
+/* варіанти відповідей — зі свого блока (пісні з пісень, словник зі словника) і тією ж мовою перекладу;
+   якщо там замало — беремо ширше. Переклад зі спільним значенням не годиться: він теж був би правильним */
+function makeQs(pool, opt){
+  const own = (opt.scope==="dict" ? state.decks : state.songs).filter(c=>colLang(c)===opt.lang), all = allCols();
+  const wide = [own, all.filter(c=>colLang(c)===opt.lang), all].map(cs=>cs.flatMap(c=>c.items).map(i=>({w:norm(i.text), t:i.t, tl:tlOf(i), look:lookOf(i), ms:meanings(i.t)})));
+  return pool.map(it=>{
+    const tl = tlOf(it), look = lookOf(it), used = new Set([it.t, ...meanings(it.t)]), wrong = [];
+    const take = (list, fit) => {
+      for(const x of wrong.length<3 ? shuffle(list) : []){
+        if(!fit(x) || x.w===norm(it.text) || used.has(x.t) || x.ms.some(v=>used.has(v))) continue;
+        [x.t, ...x.ms].forEach(v=>used.add(v));
+        if(wrong.push(x.t)===3) return;
+      }
+    };
+    for(const l of wide) take(l, x=>x.tl===tl && x.look===look);
+    for(const l of wide) take(l, x=>x.tl===tl);
+    if(!wrong.length) take(wide[2], ()=>true);
     return {it, options:shuffle([it.t, ...wrong])};
   });
 }
 function startGlobalTest(scope){
-  const pool = scopeCols(scope).flatMap(s=>s.items.filter(i=>i.status!=="new"));
-  if(!pool.length) return;
-  session = {qs:makeQs(pool, scopeCols(scope)), idx:0, score:0, answered:null, global:true, scope, lang:learnId()};
-  go("test");
+  runTest(shuffle(testPool(scope)), {global:true, scope, lang:learnId()});
+}
+/* кнопки в кінці порції; more — скільки карток дасть наступна */
+function endBtns(s, more){
+  return (more ? "<button class='btn primary block' onclick='nextPortion()'>"+T("Ще {0}", cardsN(more))+"</button>" : "")+
+    "<button class='btn "+(more ? "" : "primary ")+"block' style='margin-top:8px' onclick=\"go('"+(s && s.global ? "library" : "song")+"')\">"+
+    (s && s.global ? T("До бібліотеки") : T("Назад"))+"</button>";
 }
 function flip(){ session.flipped = true; rStudy(); }
 function endStudy(){
@@ -2554,43 +2741,47 @@ function rStudy(){
     } else {
       const c=counts(s||{items:[]}); summary=T("Знаю: {0} · Сумніваюся: {1} · Не знаю: {2}", c.know, c.unsure, c.dont);
     }
-    const backBtn = isGlobal
-      ? "<button class='btn primary block' onclick=\"go('library')\">"+T("До бібліотеки")+"</button>"
-      : "<button class='btn primary block' onclick=\"go('song')\">"+T("Назад")+"</button>";
+    const day = session && session.mode==="daily" && dailyPool(session.scope);
+    const more = day ? day.cards.length : session ? Math.min(PORTION, session.rest.length) : 0;
     app.innerHTML = "<div class='card center study'><div>"+
-      "<div class='bignum'>✓</div><h2>"+(session&&session.mode==="sort"?T("Відсортовано!"):T("Прогін завершено!"))+"</h2>"+
+      "<div class='bignum'>✓</div><h2>"+(more ? T("Порцію пройдено!") : day ? T("На сьогодні все ✓") : session&&session.mode==="sort" ? T("Відсортовано!") : T("Прогін завершено!"))+"</h2>"+
       "<p class='sub'>"+summary+"</p>"+
-      (session&&session.mode==="learn"?"<p class='sub'>"+T("Одне повторення — один крок. Повернися пізніше і прожени ще раз.")+"</p>":"")+"</div>"+
-      backBtn+"</div>";
+      (day && !more ? "<p class='sub'>"+nextText(day)+"</p>" : "")+
+      (session&&session.mode!=="sort"?"<p class='sub'>"+T("Правильна відповідь зараховується раз на день. Слово саме повернеться, коли настане час: завтра, через 3 дні, через тиждень і далі рідше.")+"</p>":"")+"</div><div>"+
+      endBtns(session, more)+"</div></div>";
+    after = session;
     session = null; save(); syncPushNow(); return;
   }
   const it = session.queue[0];
   const spk = "<button class='spk' onclick='speakCur()'>🔊</button>";
   const trLine = it.tr?"<div style='color:var(--muted);font-size:15px;margin-bottom:4px'>["+esc(it.tr)+"]</div>":"";
-  const streakHint = (it.status==="unsure" && session.mode!=="sort")
+  const sort = session.sort = sorting();
+  if(sort && !session.sortAt) session.sortAt = Date.now();
+  const streakHint = (it.status==="unsure" && !sort)
     ? " · "+T("повторень: {0}/2", (it.unsureStreak||0)+1) : "";
   const head = "<div class='progressline' style='display:flex;justify-content:space-between;align-items:center'>"+
-    "<span>"+(session.mode==="sort"?T("Сортування"):T("Повторення"))+" · "+T("залишилось {0}", session.queue.length)+streakHint+"</span>"+
+    "<span>"+(sort?T("Сортування"):T("Повторення"))+" · "+T("залишилось {0}", session.queue.length)+streakHint+"</span>"+
     "<button class='btn small ghost' onclick=\"endStudy()\">"+T("На сьогодні досить")+"</button></div>";
-  if(session.mode==="sort"){
+  if(sort){
     app.innerHTML = "<div class='card study'>"+head+
       "<div>"+kindTag(it)+posTag(it)+"<div class='word'>"+wordDisp(it)+" "+spk+"</div>"+trLine+
       "<div class='trans'>"+esc(it.t)+"</div>"+highlightCtx(it)+"</div>"+
       "<div class='row'>"+
-      "<button class='btn green' onclick=\"answerSort('know')\">"+T("Знаю")+"</button>"+
-      "<button class='btn yellow' onclick=\"answerSort('unsure')\">"+T("Сумніваюся")+"</button>"+
-      "<button class='btn red' onclick=\"answerSort('dont')\">"+T("Не знаю")+"</button></div></div>";
+      "<button class='btn green' onclick=\"answerSort('know',1)\">"+T("Знаю")+"</button>"+
+      "<button class='btn yellow' onclick=\"answerSort('unsure',1)\">"+T("Сумніваюся")+"</button>"+
+      "<button class='btn red' onclick=\"answerSort('dont',1)\">"+T("Не знаю")+"</button></div></div>";
   } else {
-    /* друга стадія (сумніваюся) — зворотна картка: переклад → згадай слово */
-    const rev = it.status==="unsure";
+    /* «сумніваюся» і перевірка вивченого — зворотна картка: переклад → згадай слово */
+    const rev = it.status==="unsure" || it.status==="know";
+    const extra = waitOf(it) ? "<span class='tag'>"+T("тренування")+"</span>" : it.status==="know" ? "<span class='tag'>"+T("перевірка")+"</span>" : "";
     let body;
     if(rev){
-      body = "<div>"+kindTag(it)+posTag(it)+"<span class='tag'>"+T("згадай слово")+"</span>"+
+      body = "<div>"+kindTag(it)+posTag(it)+extra+"<span class='tag'>"+T("згадай слово")+"</span>"+
         "<div class='word'>"+esc(it.t)+"</div>";
       if(session.flipped) body += "<div class='trans'>"+wordDisp(it)+" "+spk+"</div>"+trLine+highlightCtx(it);
       body += "</div>";
     } else {
-      body = "<div>"+kindTag(it)+posTag(it)+"<div class='word'>"+wordDisp(it)+" "+spk+"</div>"+trLine;
+      body = "<div>"+kindTag(it)+posTag(it)+extra+"<div class='word'>"+wordDisp(it)+" "+spk+"</div>"+trLine;
       if(session.flipped) body += "<div class='trans'>"+esc(it.t)+"</div>"+highlightCtx(it);
       else body += highlightCtx(it);
       body += "</div>";
@@ -2602,54 +2793,38 @@ function rStudy(){
     app.innerHTML = "<div class='card study'>"+head+body+controls+"</div>";
   }
 }
-function answerSort(st){
+/* нову картку і в порції на сьогодні спершу сортуємо */
+const sorting = () => session.mode==="sort" || (session.mode==="daily" && session.queue[0].status==="new");
+/* tap — натиснула людина: перші 0,4 с після появи сортування не рахуємо, бо це другий дотик подвійного по попередній кнопці */
+function answerSort(st, tap){
+  if(tap && Date.now()-session.sortAt<400) return;
   const it = session.queue.shift();
-  if(st==="know") markKnown(it);
+  if(st==="know") markKnown(it, 1); // знав ще до сайту — перевіримо через 16 днів, а не через тиждень
   else setStatusAll(it, st);
   bumpDaily(); save(); rStudy();
 }
 function answerLearn(remembered){
   const it = session.queue.shift();
   session.flipped = false;
-  if(remembered){
-    if(it.status==="dont"){
-      setStatusAll(it, "unsure");
-    } else if(it.status==="unsure"){
-      it.unsureStreak = (it.unsureStreak||0) + 1;
-      it.m = stamp();
-      if(it.unsureStreak >= 2) markKnown(it);
-    } else {
-      markKnown(it);
-    }
-  } else {
-    demoteItem(it);
-  }
+  if(remembered) passItem(it);
+  else demoteItem(it);
   bumpDaily(); save(); rStudy();
 }
 
 /* ---------- test ---------- */
 function startTest(pos){
   const s = songById(view.songId);
-  /* pos: undefined = весь блок; група слів або "phrase" — тест лише по ній */
-  const fit = i => !pos ? true : (pos==="phrase" ? i.kind==="phrase" : (i.kind==="word" && (i.pos||"other")===pos));
-  const pool = s.items.filter(i=>i.status!=="new" && fit(i));
-  if(!pool.length) return;
-  const same = (s.deck ? state.decks : state.songs).filter(c=>colLang(c)===colLang(s));
-  session = {qs:makeQs(pool, same), idx:0, score:0, answered:null, lang:colLang(s)};
-  go("test");
+  runTest(shuffle(s.items.filter(inGroup(pos)).filter(i=>i.status!=="new")), ofSong(s));
 }
 function rTest(){
   if(session.idx >= session.qs.length){
     const ok = session.score===session.qs.length;
-    const isGlobal = session.global;
-    const backBtn = isGlobal
-      ? "<button class='btn primary block' onclick=\"go('library')\">"+T("До бібліотеки")+"</button>"
-      : "<button class='btn primary block' onclick=\"go('song')\">"+T("Назад")+"</button>";
     app.innerHTML = "<div class='card center study'><div>"+
       "<div class='bignum'>"+session.score+"/"+session.qs.length+"</div>"+
       "<h2>"+(ok?T("Ідеально! 🎧"):T("Непогано!"))+"</h2>"+
-      "<p class='sub'>"+(ok?T("Все відповіли правильно — так тримати!"):T("Слова з помилками відкочено на крок назад, прожени «Вчити» ще раз."))+"</p></div>"+
-      backBtn+"</div>";
+      "<p class='sub'>"+(ok?T("Все відповіли правильно — так тримати!"):T("Слова з помилками відкочено на крок назад, прожени «Вчити» ще раз."))+"</p></div><div>"+
+      endBtns(session, Math.min(PORTION, session.rest.length))+"</div></div>";
+    after = session;
     session = null; syncPushNow(); return;
   }
   const q = session.qs[session.idx];
@@ -2716,10 +2891,10 @@ document.addEventListener("keydown", e=>{
   const t = e.target;
   if(t && (t.tagName==="INPUT" || t.tagName==="TEXTAREA")) return;
   if(view.screen==="study" && session && session.queue && session.queue.length){
-    if(session.mode==="sort"){
-      if(e.key==="1") answerSort("know");
-      else if(e.key==="2") answerSort("unsure");
-      else if(e.key==="3") answerSort("dont");
+    if(session.sort){
+      if(e.key==="1") answerSort("know", 1);
+      else if(e.key==="2") answerSort("unsure", 1);
+      else if(e.key==="3") answerSort("dont", 1);
     } else {
       if(!session.flipped && (e.key===" " || e.key==="Enter")){ e.preventDefault(); flip(); }
       else if(session.flipped && e.key==="1") answerLearn(true);
@@ -2845,7 +3020,7 @@ const resetNote = () => T("Пісні та блоки словника зали�
 function resetAll(btn){
   armConfirm(btn, ()=>{
     const m = stamp();
-    for(const s of allCols()) for(const it of s.items){ it.status = "new"; it.unsureStreak = 0; it.m = m; }
+    for(const s of allCols()) for(const it of s.items){ mark(it, {status:"new"}); it.m = m; }
     state.known = {};
     save(); go("stats");
   });
